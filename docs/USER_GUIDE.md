@@ -261,7 +261,7 @@ On the **Summary** tab, open **Reports**.
 1. Check the report heading, tester, date of birth, height and the protocol text. The tester is remembered on your computer for next time.
 2. Each report has its own box. In the **Client report** box, choose whether it uses the lactate thresholds or the gas thresholds.
    In each box, tick the figures that report should include: the breathing chart (VE/VO₂ and VE/VCO₂ against time, with VT1 and VT2), the lactate curve (with LT1 and LT2) and the end-tidal CO₂ chart (PETCO₂ against time; off unless you tick it). Unless you change them, the client report gets the figure that matches its thresholds and the research report gets both.
-3. Click **Generate the client report (Word)** for the 1–2 page clinic report in everyday language, with the moderate, heavy and severe intensity domains (power or speed, and heart rate), or **Generate the research report (Word)** for peak values, thresholds, stage tables and figures (the methods paragraph is on the Summary tab).
+3. Click **Generate the client report (Word)** for the 1–2 page clinic report in everyday language, with the moderate, heavy and severe intensity domains (power or speed, and heart rate: for ventilatory thresholds, the heart rate recorded when each threshold was reached, as in the Summary table; for lactate thresholds, read off a line through the stages' heart rates), or **Generate the research report (Word)** for peak values, thresholds, stage tables and figures (the methods paragraph is on the Summary tab).
 4. Open the file in Word and check the wording before sending it.
 
 The client report is only for incremental tests. If a threshold could not be found, the report says so and joins the domains on either side (for example, moderate and heavy).

@@ -184,3 +184,5 @@
   // Time of an incremental VT line: the time it was dragged to on a time chart, if that still gives its VO₂;
   // otherwise the first time the smoothed, never-falling VO₂ reaches it.
   const vtTime = (M, v, q) => { const h = (S.picks.incT || {})[q]; return F(h) && Math.abs(M.vo2At(h) - v) < 0.0011 ? h : M.tOf(v); };
+  // Heart rate at a ventilatory threshold: mean of the recorded heart rate 15 s either side of the time the threshold was reached (Summary, tab and client report all use this).
+  const vtHR = (M, v, q) => { if (!F(v)) return NaN; const t = vtTime(M, v, q); return F(t) ? L.meanInWindow(S.D.R0, 'hr', t - 15, t + 15) : NaN; };

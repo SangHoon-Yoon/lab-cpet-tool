@@ -12,7 +12,7 @@
       [['vo2peak', 'L/min', pk.vo2], ['vo2peak_kg', 'mL/kg/min', pk.vo2kg], ['hr_peak', 'bpm', pk.hr], ['rer_peak', '', pk.rer], ['ve_peak', 'L/min', pk.ve]].forEach(([k, u, o]) => { if (o) push('incremental', '', NaN, k, o.value, u); });
       const peakI = pr.max ? pr.max.peak : pr.inc.peak; push('incremental', '', peakI, 'intensity_peak', peakI, unit);
       ['vt1', 'vt2'].forEach(q => {
-        const x = v(q); if (!F(x)) return; const t = vtTime(M, x, q), hr = L.meanInWindow(D.R0, 'hr', t - 15, t + 15), iv = d.fit ? d.fit.m * x + d.fit.b : NaN, kg = F(m.mass) ? x * 1000 / m.mass : NaN, pct = pk.vo2 ? 100 * x / pk.vo2.value : NaN;
+        const x = v(q); if (!F(x)) return; const t = vtTime(M, x, q), hr = vtHR(M, x, q), iv = d.fit ? d.fit.m * x + d.fit.b : NaN, kg = F(m.mass) ? x * 1000 / m.mass : NaN, pct = pk.vo2 ? 100 * x / pk.vo2.value : NaN;
         thr.push(Object.assign({}, idcols, { test: 'incremental', threshold: q.toUpperCase(), source: F(S.picks.inc[q]) ? ((S.picks.incSrc && S.picks.incSrc[q]) || 'placed by user') : 'classical suggestion', vo2_L_min: rd(x, 3), vo2_mL_kg_min: rd(kg, 2), pct_vo2peak: rd(pct, 1), intensity_regression: rd(iv, 2), intensity_stage: I ? C.loadAt(I, t) : '', intensity_unit: unit, hr_bpm: rd(hr, 1), time_s: Math.round(t) }));
         [['vo2', 'L/min', x], ['vo2_kg', 'mL/kg/min', kg], ['pct_vo2peak', '%', pct], ['intensity', unit, iv], ['hr', 'bpm', hr]].forEach(([k, u, val]) => push('incremental', '', NaN, q + '_' + k, val, u));
       });

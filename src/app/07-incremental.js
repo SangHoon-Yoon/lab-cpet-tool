@@ -97,7 +97,7 @@
     runOxynet(incResults);
     function incResults() {
       const v1 = incVT('vt1'), v2 = incVT('vt2'), pk = D.peak, mass = S.meta.mass;
-      const at = (v, q) => { if (!F(v)) return {}; const beyond = pr.max && v > M.hi + 0.01, t = beyond ? NaN : vtTime(M, v, q), hr = beyond ? NaN : L.meanInWindow(S.D.R0, 'hr', t - 15, t + 15), iv = D.fit ? D.fit.m * v + D.fit.b : NaN, st = S.I && !beyond ? C.loadAt(S.I, t) : NaN; return { t, hr, iv, st, pct: pk.vo2 ? 100 * v / pk.vo2.value : NaN, kg: F(mass) && mass > 0 ? v * 1000 / mass : NaN }; };
+      const at = (v, q) => { if (!F(v)) return {}; const beyond = pr.max && v > M.hi + 0.01, t = beyond ? NaN : vtTime(M, v, q), hr = beyond ? NaN : vtHR(M, v, q), iv = D.fit ? D.fit.m * v + D.fit.b : NaN, st = S.I && !beyond ? C.loadAt(S.I, t) : NaN; return { t, hr, iv, st, pct: pk.vo2 ? 100 * v / pk.vo2.value : NaN, kg: F(mass) && mass > 0 ? v * 1000 / mass : NaN }; };
       const a1 = at(v1, 'vt1'), a2 = at(v2, 'vt2'); S._inc = { v1, v2, a1, a2 };
       const tile = (cls, big, lab, sub) => `<div class="stat ${cls}"><b>${big}</b><span>${lab}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
       $('#tiles').innerHTML =

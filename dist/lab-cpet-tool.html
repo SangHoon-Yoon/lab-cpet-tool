@@ -2015,12 +2015,13 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
 /* Lab CPET tool — browser app. Depends on Plotly, XLSX, GDParse, GDCore, LabCore. */
 (function () {
   'use strict';
-  const VERSION = '0.33.7', CAVEAT = 'This tool helps with the analysis but should not be relied on alone. Suggested thresholds and fits only assist: always look at the data yourself, place and check every threshold, and confirm results against your usual method.', AUTHOR = 'SangHoon Yoon';
+  const VERSION = '0.33.8', CAVEAT = 'This tool helps with the analysis but should not be relied on alone. Suggested thresholds and fits only assist: always look at the data yourself, place and check every threshold, and confirm results against your usual method.', AUTHOR = 'SangHoon Yoon';
   const P = GDParse, C = GDCore, L = LabCore, F = Number.isFinite;
   // "What's new" on the start page. Change the version and the points with a release worth telling people about;
   // the box shows again for everyone whose browser has not closed this version's note.
-  const WHATS_NEW = { version: '0.33', points: [
-    'You can now change the stages visually. Open <b>Stages</b>, click <b>Unlock to edit</b>, then click a stage or rest on the chart to change its length, add a rest or a stage, or delete it. <b>Full screen</b> makes this easier.'
+  const WHATS_NEW = { version: '0.33.8', points: [
+    'You can now change the stages visually. Open <b>Stages</b>, click <b>Unlock to edit</b>, then click a stage or rest on the chart to change its length, add a rest or a stage, or delete it. <b>Full screen</b> makes this easier.',
+    'Client report: heart rate at VT1 and VT2 now matches the Summary table. It is the heart rate recorded when each threshold was reached.'
   ] };
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -2973,6 +2974,8 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
   // Time of an incremental VT line: the time it was dragged to on a time chart, if that still gives its VO₂;
   // otherwise the first time the smoothed, never-falling VO₂ reaches it.
   const vtTime = (M, v, q) => { const h = (S.picks.incT || {})[q]; return F(h) && Math.abs(M.vo2At(h) - v) < 0.0011 ? h : M.tOf(v); };
+  // Heart rate at a ventilatory threshold: mean of the recorded heart rate 15 s either side of the time the threshold was reached (Summary, tab and client report all use this).
+  const vtHR = (M, v, q) => { if (!F(v)) return NaN; const t = vtTime(M, v, q); return F(t) ? L.meanInWindow(S.D.R0, 'hr', t - 15, t + 15) : NaN; };
   /* ---------------- Threshold charts ---------------- */
   // ctx: { lines: ['vt1','vt2'], get(q) -> VO2, set(q, VO2), toX(VO2, key), fromX(x, key), pts: {t, v}, live(), done(), charts: [] }
   const vtColor = q => css(q.endsWith('1') ? '--vt1' : '--vt2');
@@ -3129,7 +3132,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
     runOxynet(incResults);
     function incResults() {
       const v1 = incVT('vt1'), v2 = incVT('vt2'), pk = D.peak, mass = S.meta.mass;
-      const at = (v, q) => { if (!F(v)) return {}; const beyond = pr.max && v > M.hi + 0.01, t = beyond ? NaN : vtTime(M, v, q), hr = beyond ? NaN : L.meanInWindow(S.D.R0, 'hr', t - 15, t + 15), iv = D.fit ? D.fit.m * v + D.fit.b : NaN, st = S.I && !beyond ? C.loadAt(S.I, t) : NaN; return { t, hr, iv, st, pct: pk.vo2 ? 100 * v / pk.vo2.value : NaN, kg: F(mass) && mass > 0 ? v * 1000 / mass : NaN }; };
+      const at = (v, q) => { if (!F(v)) return {}; const beyond = pr.max && v > M.hi + 0.01, t = beyond ? NaN : vtTime(M, v, q), hr = beyond ? NaN : vtHR(M, v, q), iv = D.fit ? D.fit.m * v + D.fit.b : NaN, st = S.I && !beyond ? C.loadAt(S.I, t) : NaN; return { t, hr, iv, st, pct: pk.vo2 ? 100 * v / pk.vo2.value : NaN, kg: F(mass) && mass > 0 ? v * 1000 / mass : NaN }; };
       const a1 = at(v1, 'vt1'), a2 = at(v2, 'vt2'); S._inc = { v1, v2, a1, a2 };
       const tile = (cls, big, lab, sub) => `<div class="stat ${cls}"><b>${big}</b><span>${lab}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
       $('#tiles').innerHTML =
@@ -3564,7 +3567,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
       [['vo2peak', 'L/min', pk.vo2], ['vo2peak_kg', 'mL/kg/min', pk.vo2kg], ['hr_peak', 'bpm', pk.hr], ['rer_peak', '', pk.rer], ['ve_peak', 'L/min', pk.ve]].forEach(([k, u, o]) => { if (o) push('incremental', '', NaN, k, o.value, u); });
       const peakI = pr.max ? pr.max.peak : pr.inc.peak; push('incremental', '', peakI, 'intensity_peak', peakI, unit);
       ['vt1', 'vt2'].forEach(q => {
-        const x = v(q); if (!F(x)) return; const t = vtTime(M, x, q), hr = L.meanInWindow(D.R0, 'hr', t - 15, t + 15), iv = d.fit ? d.fit.m * x + d.fit.b : NaN, kg = F(m.mass) ? x * 1000 / m.mass : NaN, pct = pk.vo2 ? 100 * x / pk.vo2.value : NaN;
+        const x = v(q); if (!F(x)) return; const t = vtTime(M, x, q), hr = vtHR(M, x, q), iv = d.fit ? d.fit.m * x + d.fit.b : NaN, kg = F(m.mass) ? x * 1000 / m.mass : NaN, pct = pk.vo2 ? 100 * x / pk.vo2.value : NaN;
         thr.push(Object.assign({}, idcols, { test: 'incremental', threshold: q.toUpperCase(), source: F(S.picks.inc[q]) ? ((S.picks.incSrc && S.picks.incSrc[q]) || 'placed by user') : 'classical suggestion', vo2_L_min: rd(x, 3), vo2_mL_kg_min: rd(kg, 2), pct_vo2peak: rd(pct, 1), intensity_regression: rd(iv, 2), intensity_stage: I ? C.loadAt(I, t) : '', intensity_unit: unit, hr_bpm: rd(hr, 1), time_s: Math.round(t) }));
         [['vo2', 'L/min', x], ['vo2_kg', 'mL/kg/min', kg], ['pct_vo2peak', '%', pct], ['intensity', unit, iv], ['hr', 'bpm', hr]].forEach(([k, u, val]) => push('incremental', '', NaN, q + '_' + k, val, u));
       });
@@ -3709,9 +3712,11 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
     const allRows = tst.map((q, i) => { const r = byI.get(i) || {}; return { stageP: q.p, part: i === tst.length - 1 && !q.full, la: r.la, hr: F(r.hr) ? r.hr : Math.round(stageHR(q)), rpe: F(r.rpe) ? r.rpe : D.rpe[i], warm: q.warm, dur: q.dur }; });
     const stRows = allRows.filter(r => !r.part && !r.warm), hrP = stRows.filter(r => F(r.hr)).map(r => r.stageP), hrV = stRows.filter(r => F(r.hr)).map(r => r.hr);
     const lin = hrP.length >= 2 ? C.linreg(hrP, hrV) : null, hrAt = p => (lin && F(p) ? lin.m * p + lin.b : NaN), rpeAt = p => interpAt(stRows.map(r => r.stageP), stRows.map(r => r.rpe), p);
+    // Heart rate at each threshold: for gas thresholds the recorded heart rate when the threshold was reached (as in the Summary); for lactate thresholds, read off the line of stage heart rate against intensity.
+    const hrThr = ['1', '2'].map((n, i) => (src === 'gas' ? vtHR(D.map, incVT('vt' + n), 'vt' + n) : hrAt(thr[i])));
     const st = pr.max ? pr.max.stages : pr.inc.stages, last = st.at(-1), full = st.filter(q => q.full).length, partial = last && !last.full;
     const maxRows = pr.max ? pr.max.stages.map((q, i) => ({ stageP: q.p, part: !q.full, hr: Math.round(stageHR(q)), rpe: D.maxRpe[i], la: NaN })) : [];
-    return { pr, I, D, rep, se, res, isRun, src, hasLac, rows, stRows, allRows, maxRows, thr, hrAt, rpeAt, full, partial, last, st, maxHr: D.peak.hr ? D.peak.hr.value : NaN };
+    return { pr, I, D, rep, se, res, isRun, src, hasLac, rows, stRows, allRows, maxRows, thr, hrThr, hrAt, rpeAt, full, partial, last, st, maxHr: D.peak.hr ? D.peak.hr.value : NaN };
   }
   // "You completed 7 three-minute stages and 1 one-minute stage, and stopped 0:24 into the next one-minute stage (375 W)."
   const minWord = s => { const m = Math.round(s / 60), w = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][m]; return Math.abs(s - m * 60) <= 10 && w ? w + '-minute' : mmss(s); };
@@ -3752,7 +3757,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
     const both = F(thr[0]) && F(thr[1]), one = F(thr[0]) ? 0 : F(thr[1]) ? 1 : -1, what1 = what[1].replace(/s$/, ''), sp = isRun ? 'running speed' : 'power output';
     B.push(DX.para(both ? `Using the ${what[0]}, your ${sp}s corresponding to the first and second ${what[1]} were calculated as ${v(thr[0], dp)} ${u} and ${v(thr[1], dp)} ${u}, respectively.` : one >= 0 ? `Using the ${what[0]}, your ${sp} at the ${one ? 'second' : 'first'} ${what1} was calculated as ${v(thr[one], dp)} ${u}. The ${one ? 'first' : 'second'} ${what1} could not be determined from this test.` : `The ${what[1]} could not be determined from this test.`, { jc: 'both' }));
     // Intensity domains named as in exercise physiology: moderate (below the first threshold), heavy (between them), severe (above the second).
-    const h1 = c.hrAt(thr[0]), h2 = c.hrAt(thr[1]), hh = x => (F(x) ? String(Math.round(x)) : '–');
+    const [h1, h2] = c.hrThr, hh = x => (F(x) ? String(Math.round(x)) : '–');
     const zh = [{ ...H, cells: ['Intensity', isRun ? 'Speed (km/h)' : 'Power (W)', ...(isRun ? ['Speed (min/km)'] : []), 'HR (bpm)'].map(t => ({ text: t })) }];
     const z = (name, fill, a, pc, hr, top) => ({ fill, topLine: top, cells: [{ text: name }, { text: a }, ...(isRun ? [{ text: pc }] : []), { text: hr }] });
     if (both) {

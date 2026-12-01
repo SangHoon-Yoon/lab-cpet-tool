@@ -50,9 +50,11 @@
     const allRows = tst.map((q, i) => { const r = byI.get(i) || {}; return { stageP: q.p, part: i === tst.length - 1 && !q.full, la: r.la, hr: F(r.hr) ? r.hr : Math.round(stageHR(q)), rpe: F(r.rpe) ? r.rpe : D.rpe[i], warm: q.warm, dur: q.dur }; });
     const stRows = allRows.filter(r => !r.part && !r.warm), hrP = stRows.filter(r => F(r.hr)).map(r => r.stageP), hrV = stRows.filter(r => F(r.hr)).map(r => r.hr);
     const lin = hrP.length >= 2 ? C.linreg(hrP, hrV) : null, hrAt = p => (lin && F(p) ? lin.m * p + lin.b : NaN), rpeAt = p => interpAt(stRows.map(r => r.stageP), stRows.map(r => r.rpe), p);
+    // Heart rate at each threshold: for gas thresholds the recorded heart rate when the threshold was reached (as in the Summary); for lactate thresholds, read off the line of stage heart rate against intensity.
+    const hrThr = ['1', '2'].map((n, i) => (src === 'gas' ? vtHR(D.map, incVT('vt' + n), 'vt' + n) : hrAt(thr[i])));
     const st = pr.max ? pr.max.stages : pr.inc.stages, last = st.at(-1), full = st.filter(q => q.full).length, partial = last && !last.full;
     const maxRows = pr.max ? pr.max.stages.map((q, i) => ({ stageP: q.p, part: !q.full, hr: Math.round(stageHR(q)), rpe: D.maxRpe[i], la: NaN })) : [];
-    return { pr, I, D, rep, se, res, isRun, src, hasLac, rows, stRows, allRows, maxRows, thr, hrAt, rpeAt, full, partial, last, st, maxHr: D.peak.hr ? D.peak.hr.value : NaN };
+    return { pr, I, D, rep, se, res, isRun, src, hasLac, rows, stRows, allRows, maxRows, thr, hrThr, hrAt, rpeAt, full, partial, last, st, maxHr: D.peak.hr ? D.peak.hr.value : NaN };
   }
   // "You completed 7 three-minute stages and 1 one-minute stage, and stopped 0:24 into the next one-minute stage (375 W)."
   const minWord = s => { const m = Math.round(s / 60), w = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][m]; return Math.abs(s - m * 60) <= 10 && w ? w + '-minute' : mmss(s); };
@@ -93,7 +95,7 @@
     const both = F(thr[0]) && F(thr[1]), one = F(thr[0]) ? 0 : F(thr[1]) ? 1 : -1, what1 = what[1].replace(/s$/, ''), sp = isRun ? 'running speed' : 'power output';
     B.push(DX.para(both ? `Using the ${what[0]}, your ${sp}s corresponding to the first and second ${what[1]} were calculated as ${v(thr[0], dp)} ${u} and ${v(thr[1], dp)} ${u}, respectively.` : one >= 0 ? `Using the ${what[0]}, your ${sp} at the ${one ? 'second' : 'first'} ${what1} was calculated as ${v(thr[one], dp)} ${u}. The ${one ? 'first' : 'second'} ${what1} could not be determined from this test.` : `The ${what[1]} could not be determined from this test.`, { jc: 'both' }));
     // Intensity domains named as in exercise physiology: moderate (below the first threshold), heavy (between them), severe (above the second).
-    const h1 = c.hrAt(thr[0]), h2 = c.hrAt(thr[1]), hh = x => (F(x) ? String(Math.round(x)) : '–');
+    const [h1, h2] = c.hrThr, hh = x => (F(x) ? String(Math.round(x)) : '–');
     const zh = [{ ...H, cells: ['Intensity', isRun ? 'Speed (km/h)' : 'Power (W)', ...(isRun ? ['Speed (min/km)'] : []), 'HR (bpm)'].map(t => ({ text: t })) }];
     const z = (name, fill, a, pc, hr, top) => ({ fill, topLine: top, cells: [{ text: name }, { text: a }, ...(isRun ? [{ text: pc }] : []), { text: hr }] });
     if (both) {

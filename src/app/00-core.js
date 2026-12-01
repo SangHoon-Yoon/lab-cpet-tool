@@ -1,12 +1,13 @@
 /* Lab CPET tool — browser app. Depends on Plotly, XLSX, GDParse, GDCore, LabCore. */
 (function () {
   'use strict';
-  const VERSION = '0.33.7', CAVEAT = 'This tool helps with the analysis but should not be relied on alone. Suggested thresholds and fits only assist: always look at the data yourself, place and check every threshold, and confirm results against your usual method.', AUTHOR = 'SangHoon Yoon';
+  const VERSION = '0.33.8', CAVEAT = 'This tool helps with the analysis but should not be relied on alone. Suggested thresholds and fits only assist: always look at the data yourself, place and check every threshold, and confirm results against your usual method.', AUTHOR = 'SangHoon Yoon';
   const P = GDParse, C = GDCore, L = LabCore, F = Number.isFinite;
   // "What's new" on the start page. Change the version and the points with a release worth telling people about;
   // the box shows again for everyone whose browser has not closed this version's note.
-  const WHATS_NEW = { version: '0.33', points: [
-    'You can now change the stages visually. Open <b>Stages</b>, click <b>Unlock to edit</b>, then click a stage or rest on the chart to change its length, add a rest or a stage, or delete it. <b>Full screen</b> makes this easier.'
+  const WHATS_NEW = { version: '0.33.8', points: [
+    'You can now change the stages visually. Open <b>Stages</b>, click <b>Unlock to edit</b>, then click a stage or rest on the chart to change its length, add a rest or a stage, or delete it. <b>Full screen</b> makes this easier.',
+    'Client report: heart rate at VT1 and VT2 now matches the Summary table. It is the heart rate recorded when each threshold was reached.'
   ] };
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
