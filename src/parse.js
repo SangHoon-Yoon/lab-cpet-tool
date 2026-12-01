@@ -36,6 +36,12 @@
   }
 
   // Label/value pairs in the Cosmed header block (columns 0-7, first 30 rows).
+  // COSMED writes dates day first (d/m/yyyy, checked against its Age field); give them as dd/mm/yyyy. An Excel date number is converted too.
+  function dmy(v) {
+    if (typeof v === 'number' && v > 0) { const d = new Date(Math.round((v - 25569) * 864e5)); return [d.getUTCDate(), d.getUTCMonth() + 1].map(x => String(x).padStart(2, '0')).join('/') + '/' + d.getUTCFullYear(); }
+    const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+    return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}` : String(v == null ? '' : v).trim();
+  }
   function headerMeta(R) {
     const out = {};
     for (let i = 0; i < Math.min(30, R.length); i++) {
@@ -87,7 +93,7 @@
       meta: {
         firstName: meta['First Name'] || '', lastName: meta['Last Name'] || '', sex: meta['Gender'] || '',
         mass: num(meta['Weight (kg)']), height: num(meta['Height (cm)']), age: num(meta['Age']),
-        testDate: meta['Test date'] || '', testTime: meta['Test Time'] || '', ergometer: meta['Ergometer'] || '', protocol: meta['Protocol'] || '', hrMax: num(meta['HR Max']), id: meta['ID1'] || '', saved
+        testDate: meta['Test date'] || '', testTime: meta['Test Time'] || '', ergometer: meta['Ergometer'] || '', protocol: meta['Protocol'] || '', hrMax: num(meta['HR Max']), id: meta['ID1'] || '', dob: dmy(meta['D.O.B.'] || meta['Date of birth'] || ''), saved
       }
     };
   }
@@ -183,6 +189,6 @@
     return new Date(+d[3], +d[2] - 1, +d[1], H, +tm[2], +tm[3]).getTime() / 1000;
   }
 
-  const API = { readWorkbook, identify, parseCosmed, parseLode, parseHR, cosmedStartEpoch, toSeconds };
+  const API = { readWorkbook, identify, parseCosmed, parseLode, parseHR, cosmedStartEpoch, toSeconds, dmy };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.GDParse = API;
 })(this);

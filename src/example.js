@@ -51,7 +51,7 @@
   // The workbook, laid out like a COSMED breath-by-breath export: details in columns A–H, data from column J.
   function workbook(X) {
     X = X || (typeof XLSX !== 'undefined' ? XLSX : null);
-    const meta = [['ID1', 'EXAMPLE'], ['Last Name', 'Participant'], ['First Name', 'Example'], ['Gender', 'Male'], ['Age', 30], ['Height (cm)', 178], ['Weight (kg)', 72],
+    const meta = [['ID1', 'EXAMPLE'], ['Last Name', 'Participant'], ['First Name', 'Example'], ['Gender', 'Male'], ['Age', 30], ['D.O.B.', '5/03/1995'], ['Height (cm)', 178], ['Weight (kg)', 72],
       ['Test date', '1/1/2026'], ['Test Time', '9:00:00 AM'], ['Ergometer', 'Cycle ergometer'], ['Protocol', 'Example: 3-min stages, 100 W + 30 W'], ['Note', 'Simulated data, not a real person']];
     const head = ['t', 'Rf', 'VT', 'VE', 'VO2', 'VCO2', 'RQ', 'VE/VO2', 'VE/VCO2', 'PetO2', 'PetCO2', 'HR', 'Power', 'Marker'];
     const units = ['hh:mm:ss', '1/min', 'L(btps)', 'L/min', 'mL/min', 'mL/min', '---', '---', '---', 'mmHg', 'mmHg', 'bpm', 'W', '---'];

@@ -413,6 +413,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   }
 
   // Label/value pairs in the Cosmed header block (columns 0-7, first 30 rows).
+  // COSMED writes dates day first (d/m/yyyy, checked against its Age field); give them as dd/mm/yyyy. An Excel date number is converted too.
+  function dmy(v) {
+    if (typeof v === 'number' && v > 0) { const d = new Date(Math.round((v - 25569) * 864e5)); return [d.getUTCDate(), d.getUTCMonth() + 1].map(x => String(x).padStart(2, '0')).join('/') + '/' + d.getUTCFullYear(); }
+    const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+    return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}` : String(v == null ? '' : v).trim();
+  }
   function headerMeta(R) {
     const out = {};
     for (let i = 0; i < Math.min(30, R.length); i++) {
@@ -464,7 +470,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       meta: {
         firstName: meta['First Name'] || '', lastName: meta['Last Name'] || '', sex: meta['Gender'] || '',
         mass: num(meta['Weight (kg)']), height: num(meta['Height (cm)']), age: num(meta['Age']),
-        testDate: meta['Test date'] || '', testTime: meta['Test Time'] || '', ergometer: meta['Ergometer'] || '', protocol: meta['Protocol'] || '', hrMax: num(meta['HR Max']), id: meta['ID1'] || '', saved
+        testDate: meta['Test date'] || '', testTime: meta['Test Time'] || '', ergometer: meta['Ergometer'] || '', protocol: meta['Protocol'] || '', hrMax: num(meta['HR Max']), id: meta['ID1'] || '', dob: dmy(meta['D.O.B.'] || meta['Date of birth'] || ''), saved
       }
     };
   }
@@ -560,7 +566,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     return new Date(+d[3], +d[2] - 1, +d[1], H, +tm[2], +tm[3]).getTime() / 1000;
   }
 
-  const API = { readWorkbook, identify, parseCosmed, parseLode, parseHR, cosmedStartEpoch, toSeconds };
+  const API = { readWorkbook, identify, parseCosmed, parseLode, parseHR, cosmedStartEpoch, toSeconds, dmy };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.GDParse = API;
 })(this);
 
@@ -1870,7 +1876,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   // The workbook, laid out like a COSMED breath-by-breath export: details in columns A–H, data from column J.
   function workbook(X) {
     X = X || (typeof XLSX !== 'undefined' ? XLSX : null);
-    const meta = [['ID1', 'EXAMPLE'], ['Last Name', 'Participant'], ['First Name', 'Example'], ['Gender', 'Male'], ['Age', 30], ['Height (cm)', 178], ['Weight (kg)', 72],
+    const meta = [['ID1', 'EXAMPLE'], ['Last Name', 'Participant'], ['First Name', 'Example'], ['Gender', 'Male'], ['Age', 30], ['D.O.B.', '5/03/1995'], ['Height (cm)', 178], ['Weight (kg)', 72],
       ['Test date', '1/1/2026'], ['Test Time', '9:00:00 AM'], ['Ergometer', 'Cycle ergometer'], ['Protocol', 'Example: 3-min stages, 100 W + 30 W'], ['Note', 'Simulated data, not a real person']];
     const head = ['t', 'Rf', 'VT', 'VE', 'VO2', 'VCO2', 'RQ', 'VE/VO2', 'VE/VCO2', 'PetO2', 'PetCO2', 'HR', 'Power', 'Marker'];
     const units = ['hh:mm:ss', '1/min', 'L(btps)', 'L/min', 'mL/min', 'mL/min', '---', '---', '---', 'mmHg', 'mmHg', 'bpm', 'W', '---'];
@@ -2015,7 +2021,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
 /* Lab CPET tool — browser app. Depends on Plotly, XLSX, GDParse, GDCore, LabCore. */
 (function () {
   'use strict';
-  const VERSION = '0.33.8', CAVEAT = 'This tool helps with the analysis but should not be relied on alone. Suggested thresholds and fits only assist: always look at the data yourself, place and check every threshold, and confirm results against your usual method.', AUTHOR = 'SangHoon Yoon';
+  const VERSION = '0.33.9', CAVEAT = 'This tool helps with the analysis but should not be relied on alone. Suggested thresholds and fits only assist: always look at the data yourself, place and check every threshold, and confirm results against your usual method.', AUTHOR = 'SangHoon Yoon';
   const P = GDParse, C = GDCore, L = LabCore, F = Number.isFinite;
   // "What's new" on the start page. Change the version and the points with a release worth telling people about;
   // the box shows again for everyone whose browser has not closed this version's note.
@@ -3664,7 +3670,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
      Client report: the clinic template, in everyday language, for incremental tests. Research report: results, stages, thresholds, figures and methods. */
   const DX = window.LabDocx;
   // The report settings. Missing ones are filled in on the SAME object, so a form that holds it keeps changing the live settings.
-  const repInfo = () => { const r = S.meta.rep = S.meta.rep || {}, d = { title: (() => { try { return localStorage.getItem('labcpet.reptitle') || 'Exercise test report'; } catch (e) { return 'Exercise test report'; } })(), src: null, dob: '', height: '', protocol: '' }; Object.keys(d).forEach(k => { if (r[k] === undefined) r[k] = d[k]; }); if (r.tester === undefined) { try { r.tester = localStorage.getItem('labcpet.tester') || ''; } catch (e) { r.tester = ''; } } if (!r.height && S.gas.meta && F(S.gas.meta.height)) r.height = String(S.gas.meta.height); return r; };
+  const repInfo = () => { const r = S.meta.rep = S.meta.rep || {}, d = { title: (() => { try { return localStorage.getItem('labcpet.reptitle') || 'Exercise test report'; } catch (e) { return 'Exercise test report'; } })(), src: null, dob: '', height: '', protocol: '' }; Object.keys(d).forEach(k => { if (r[k] === undefined) r[k] = d[k]; }); if (r.tester === undefined) { try { r.tester = localStorage.getItem('labcpet.tester') || ''; } catch (e) { r.tester = ''; } } if (!r.dob && S.gas.meta && S.gas.meta.dob) r.dob = S.gas.meta.dob; if (!r.height && S.gas.meta && F(S.gas.meta.height)) r.height = String(S.gas.meta.height); return r; };
   // A picture of a Plotly chart, drawn off screen in print colours.
   async function figPNG(traces, layout, w, h) {
     const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-10000px;top:0;width:${w}px;height:${h}px`; document.body.appendChild(div);

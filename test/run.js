@@ -84,4 +84,6 @@ console.log('Real running test with threshold and VO2max phases');
  const pr2=L.detect(I,{type:'incremental'});ok(!pr2.max,'can be treated as one test');const pr3=L.detect(I,{type:'prolonged'});ok(pr3.type==='prolonged'&&!pr3.max,'can be treated as a trial');}
 {const mk=(segs,unit='km/h')=>{const t=[],p=[];let x=0;segs.forEach(([d,v])=>{const end=x+d;while(x<end){t.push(+x.toFixed(2));p.push(v);x+=1;}});return {t,p,unit,label:'Speed',mode:'treadmill',source:'cosmed',tolerance:.11,gapTol:10};};
  const five=[11,12,13,14,15].map(v=>[240,v]);ok(!L.detect(mk([...five,[3600,11.7],[300,5],...five])).max,'5-step, run, 5-step is not two-phase');ok(!L.detect(mk([...five,[300,5],...five])).max,'two 5-step tests are not two-phase');const one=[...Array(12).keys()].map(i=>[180,8+i]);ok(!L.detect(mk([[300,5],...one,[300,5]])).max,'a single incremental test is not two-phase');}
+console.log('Dates of birth as dd/mm/yyyy');
+{ok(P.dmy('5/03/1995')==='05/03/1995'&&P.dmy('17/9/2001')==='17/09/2001','day-first dates get leading zeros');ok(P.dmy(34763)==='05/03/1995','an Excel date number is converted');ok(P.dmy('')===''&&P.dmy(null)==='','empty stays empty');}
 console.log(fails?fails+' FAILED':'all passed');process.exit(fails?1:0);
