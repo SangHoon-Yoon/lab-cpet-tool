@@ -68,7 +68,7 @@ Use this guide to get VO₂peak, VT1 and VT2 from one incremental test.
 
 ### 2. Check the test details
 
-1. Under **Test details (click it to open it)**, check the name, date, body mass and age.
+1. Under **Test details (click it to open it)**, check the name, date, sex, date of birth (dd/mm/yyyy), height and body mass. Age is worked out from the date of birth on the test date; with no date of birth you can type it. The reports take these from here.
 2. Check that **Test type** says **Incremental test**. Change it if it doesn’t.
 3. Read **What was detected**, and check that the stages match your protocol.
 4. Read **Data checks**. Anything marked **!** needs a look.
@@ -246,10 +246,10 @@ Use the **Lactate** tab when blood lactate was taken during the test. Gas data a
 1. Open the **Lactate** tab. There is one table for an incremental test, or one per step test.
 2. Type the resting lactate as the baseline, then the lactate at the end of each stage. Leave a stage empty if no sample was taken. Press **Enter** or the down arrow to move down a row, the up arrow to move up, and **Tab** to move across. Shorter stages at the end of a test (for example 1-min stages) get no row, because lactate is taken at the end of the longer stages; click **Add a row** (above the table) if you did take one. To paste from Excel, copy the lactate column (or lactate, heart rate and RPE together), click the first box to fill and paste. Speed or power, heart rate and RPE are filled in from the test, and you can change them. Use **Add a row** if a stage is missing.
 3. Choose the curve fit (3rd degree polynomial by default, as in Exphyslab), whether the baseline is part of the fit, and how much of the data the Log-log method uses (0.75 by default).
-4. The LT1 line starts at Bsln + 0.5 (the baseline plus 0.5 mmol/L; Log-log if no resting value was entered) and the LT2 line at ModDmax. To change a threshold, drag its line, or open **Every method** and click **LT1** or **LT2** next to the method you want.
+4. The LT1 line starts at Bsln + 0.5 (the baseline plus 0.5 mmol/L) and the LT2 line at ModDmax. The baseline for the Bsln methods is the resting value when **Baseline in the fit** is Yes, and the first stage's lactate when it is No (or no resting value was entered). To change a threshold, drag its line, or open **Every method** and click **LT1** or **LT2** next to the method you want.
 5. To compare with the gas data, the VT lines are drawn as dotted lines on the lactate chart. **Copy LT1 and LT2 to the gas charts** moves the VT lines to the lactate thresholds, and **Copy VT1 and VT2 here** does the opposite. Both use the VO₂–speed or VO₂–power regression.
-6. With a resting sample, the chart's first point is labelled **Baseline** on the x-axis (it is drawn one step before the first stage, as in lactater). The chart sits under the table, with LT1 and LT2 beside it. Drag the bar under the chart up or down to make it taller or shorter.
-7. The chart marks only the two methods the lines start at (Bsln + 0.5, or Log-log, for LT1; ModDmax for LT2). Under **Methods marked on the chart**, tick any other method to mark its value too; **Reset to default** goes back to the two.
+6. With a resting sample, the chart's first point is labelled **Baseline** on the x-axis (it is drawn one step before the first stage, as in lactater). The chart sits under the table, with LT1 and LT2 beside it. Drag the bar under the chart up or down to make it taller or shorter. The chart's width follows the window. Dragging an axis does not zoom; drag inside the chart to zoom in, and the home button zooms back out.
+7. The chart marks only the two methods the lines start at (Bsln + 0.5 for LT1; ModDmax for LT2). Under **Methods marked on the chart**, tick any other method to mark its value too; **Reset to default** goes back to the two.
 8. Heart rate for each stage is filled in as the mean of the stage's last 30 seconds. Type over it if needed. The stage tables on the other tabs also use the last 30 seconds for heart rate, whatever window is chosen for the other variables.
 
 The methods are a JavaScript version of the open-source lactater R package by Felipe Mattioni Maturana, which Exphyslab also uses. On lactater’s example data, the tool gave the same values as Exphyslab for 12 of the 13 methods Exphyslab lists; Log-log was 0.1 W higher. Still check your own results against Exphyslab before relying on them.
@@ -258,7 +258,7 @@ The methods are a JavaScript version of the open-source lactater R package by Fe
 
 On the **Summary** tab, open **Reports**.
 
-1. Check the report heading, tester, date of birth, height and the protocol text. Date of birth (dd/mm/yyyy) and height are filled in from the COSMED file when it has them; type over them if needed. The tester is remembered on your computer for next time.
+1. Check the report heading, tester and the protocol text. Name, sex, date of birth, age, height and body mass come from **Test details**: change them there. The tester is remembered on your computer for next time.
 2. Each report has its own box. In the **Client report** box, choose whether it uses the lactate thresholds or the gas thresholds.
    In each box, tick the figures that report should include: the breathing chart (VE/VO₂ and VE/VCO₂ against time, with VT1 and VT2), the lactate curve (with LT1 and LT2) and the end-tidal CO₂ chart (PETCO₂ against time; off unless you tick it). Unless you change them, the client report gets the figure that matches its thresholds and the research report gets both.
 3. Click **Generate the client report (Word)** for the 1–2 page clinic report in everyday language, with the moderate, heavy and severe intensity domains (power or speed, and heart rate: for ventilatory thresholds, the heart rate recorded when each threshold was reached, as in the Summary table; for lactate thresholds, read off a line through the stages' heart rates), or **Generate the research report (Word)** for peak values, thresholds, stage tables and figures (the methods paragraph is on the Summary tab).

@@ -101,8 +101,11 @@
     S.meta = Object.assign({
       name: [m.firstName || lm.firstName, m.lastName || lm.lastName].map(x => String(x || '').trim()).filter(Boolean).join(' ') || (g.blank ? '' : 'Participant'),
       date: m.testDate || '', sex: /^f/i.test(m.sex || lm.sex || '') ? 'F' : /^m/i.test(m.sex || lm.sex || '') ? 'M' : '',
-      mass: F(m.mass) ? m.mass : lm.mass, age: m.age, studyId: m.id ? String(m.id) : ''
+      mass: F(m.mass) ? m.mass : lm.mass, age: m.age, studyId: m.id ? String(m.id) : '', dob: m.dob || '', height: F(m.height) ? m.height : NaN
     }, S.meta);
+    // Analyses saved before 0.34 kept the date of birth and height on the report form only.
+    const rp = S.meta.rep || {}; if (!S.meta.dob && rp.dob) S.meta.dob = P.dmy(rp.dob); if (!F(S.meta.height) && F(parseFloat(rp.height))) S.meta.height = parseFloat(rp.height);
+    syncAge();
     const av = L.availableIntensity(g, S.lode);
     if (!S.set.source || !av.includes(S.set.source)) S.set.source = av[0] || null;
     if (g.kind === 'avg' && S.set.avg.bin < g.avgWidth) S.set.avg.bin = g.avgWidth;

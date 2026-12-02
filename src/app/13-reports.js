@@ -2,14 +2,18 @@
      Client report: the clinic template, in everyday language, for incremental tests. Research report: results, stages, thresholds, figures and methods. */
   const DX = window.LabDocx;
   // The report settings. Missing ones are filled in on the SAME object, so a form that holds it keeps changing the live settings.
-  const repInfo = () => { const r = S.meta.rep = S.meta.rep || {}, d = { title: (() => { try { return localStorage.getItem('labcpet.reptitle') || 'Exercise test report'; } catch (e) { return 'Exercise test report'; } })(), src: null, dob: '', height: '', protocol: '' }; Object.keys(d).forEach(k => { if (r[k] === undefined) r[k] = d[k]; }); if (r.tester === undefined) { try { r.tester = localStorage.getItem('labcpet.tester') || ''; } catch (e) { r.tester = ''; } } if (!r.dob && S.gas.meta && S.gas.meta.dob) r.dob = S.gas.meta.dob; if (!r.height && S.gas.meta && F(S.gas.meta.height)) r.height = String(S.gas.meta.height); return r; };
+  const repInfo = () => { const r = S.meta.rep = S.meta.rep || {}, d = { title: (() => { try { return localStorage.getItem('labcpet.reptitle') || 'Exercise test report'; } catch (e) { return 'Exercise test report'; } })(), src: null, protocol: '' }; Object.keys(d).forEach(k => { if (r[k] === undefined) r[k] = d[k]; }); if (r.tester === undefined) { try { r.tester = localStorage.getItem('labcpet.tester') || ''; } catch (e) { r.tester = ''; } } return r; };
   // A picture of a Plotly chart, drawn off screen in print colours.
   async function figPNG(traces, layout, w, h) {
     const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-10000px;top:0;width:${w}px;height:${h}px`; document.body.appendChild(div);
     const base = { paper_bgcolor: '#fff', plot_bgcolor: '#fff', font: { family: 'Open Sans, Arial, sans-serif', size: 14, color: '#000' }, margin: { l: 64, r: 16, t: 28, b: 56 }, showlegend: false };
     const axis = (t, extra) => Object.assign({ title: { text: t, font: { size: 15 } }, showline: true, linecolor: '#000', ticks: 'outside', gridcolor: '#e6e6e6', zeroline: false, mirror: false }, extra || {});
     await Plotly.newPlot(div, traces, Object.assign(base, layout(axis), { width: w, height: h }), { staticPlot: true });
-    const url = await Plotly.toImage(div, { format: 'png', width: w, height: h, scale: 2 }); Plotly.purge(div); div.remove();
+    let url = await Plotly.toImage(div, { format: 'png', width: w, height: h, scale: 2 }); Plotly.purge(div); div.remove();
+    // The frame is drawn into the picture: Word's own picture outline sits half outside the picture, so Word cut off its top edge.
+    const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+    g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, cv.width - 3, cv.height - 3); url = cv.toDataURL('image/png');
     const bin = atob(url.split(',')[1]), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out;
   }
   async function lactateFigure(se, res, w = 600, h = 400) {
@@ -72,7 +76,7 @@
     B.push(DX.title(rep.title || 'Exercise test report'));
     const cell = (label, value, o = {}) => ({ lines: [label, ...String(value ?? '').split('\n')], color: '7F7F7F', subColor: '000000', sz: 9, sz2: 10, jc: 'left', span: o.span });
     const m = S.meta, gender = m.sex === 'F' ? 'Female' : m.sex === 'M' ? 'Male' : '';
-    B.push(DX.table([{ cells: [cell('Full name', m.name), cell('D.O.B', rep.dob), cell('Gender', gender), cell('Age', F(m.age) ? Math.floor(m.age) : ''), cell('Weight (kg)', F(m.mass) ? (+m.mass).toFixed(1) : ''), cell('Height (cm)', rep.height)] },
+    B.push(DX.table([{ cells: [cell('Full name', m.name), cell('D.O.B', m.dob), cell('Gender', gender), cell('Age', F(m.age) ? Math.floor(m.age) : ''), cell('Weight (kg)', F(m.mass) ? (+m.mass).toFixed(1) : ''), cell('Height (cm)', F(m.height) ? String(+(+m.height).toFixed(1)) : '')] },
       { cells: [cell('Tester', rep.tester), cell('Test date', m.date), cell('Protocol', rep.protocol || protocolText(), { span: 4 })] }], [2650, 1464, 1464, 1464, 1464, 1412], { box: true }));
     void lab;
     B.push(DX.para('', { after: 0 }), DX.heading('Raw data'));
@@ -115,17 +119,17 @@
     const fg = repFigs(c.hasLac).client;
     if (fg.lac && c.hasLac) {
       B.push(DX.para(`Here is a figure showing how your lactate changed as you ${isRun ? 'ran faster' : 'rode harder'} across the stages. Your first (LT1) and second (LT2) lactate thresholds are shown.`, { jc: 'both', keep: true }));
-      B.push(DX.picture(doc, await lactateFigure(c.se, c.res), 600, 400, 14, { frame: true }));
+      B.push(DX.picture(doc, await lactateFigure(c.se, c.res), 600, 400, 14));
       B.push(DX.para(DX.rich('LT1, lactate threshold 1; LT2, lactate threshold 2', { i: true, sz: 11 })));
     }
     if (fg.gas) {
       B.push(DX.para('Here is a figure showing how your breathing changed relative to the oxygen you used and the carbon dioxide you breathed out. Your first (VT1) and second (VT2) ventilatory thresholds are shown.', { jc: 'both', keep: true }));
-      B.push(DX.picture(doc, await gasFigure(), 600, 380, 14, { frame: true }));
+      B.push(DX.picture(doc, await gasFigure(), 600, 380, 14));
       B.push(DX.para(DX.rich('VT1, ventilatory threshold 1; VT2, ventilatory threshold 2; VE, ventilation; VO₂, oxygen uptake; VCO₂, carbon dioxide output', { i: true, sz: 11 })));
     }
     if (fg.pet && hasPet()) {
       B.push(DX.para('Here is a figure showing the carbon dioxide in the last part of each breath out (end-tidal CO₂). It rises early in the test, levels off, and falls once breathing speeds up past your second threshold. Your first (VT1) and second (VT2) ventilatory thresholds are shown.', { jc: 'both', keep: true }));
-      B.push(DX.picture(doc, await petFigure(600, 380), 600, 380, 14, { frame: true }));
+      B.push(DX.picture(doc, await petFigure(600, 380), 600, 380, 14));
       B.push(DX.para(DX.rich('VT1, ventilatory threshold 1; VT2, ventilatory threshold 2; PETCO₂, end-tidal carbon dioxide pressure', { i: true, sz: 11 })));
     }
     return DX.pack(doc, { title: (rep.title || 'Report') + ' – ' + m.name, creator: rep.tester || 'Lab CPET tool', a4: true });
@@ -177,7 +181,7 @@
     const fg = repFigs(!!hasLac), noPet = !inc || !hasPet(), anyLac = lacUsed(), noG = !!S.gas.blank;
     const bx = (k, on, lab, dis, why) => `<label class="chk" ${dis ? `title="${why}"` : ''}><input type="checkbox" data-rfig="${k}" ${on && !dis ? 'checked' : ''} ${dis ? 'disabled' : ''}>${lab}</label>`;
     const figs = (pre, o, lacOff) => `<div class="replab">Figures to include</div><div class="repfigs">${bx(pre + 'Gas', o.gas, 'Breathing chart, with VT1 and VT2', !inc || noG, noG ? 'Needs gas data' : 'For incremental tests')}${bx(pre + 'Lac', o.lac, 'Lactate curve, with LT1 and LT2', lacOff, 'Enter lactate values first')}${bx(pre + 'Pet', o.pet, 'End-tidal CO₂ chart, with VT1 and VT2', noPet, 'Needs PETCO₂ from an incremental test')}</div>`;
-    return `<div class="repform">${f('rTitle', 'Report heading', rep.title)}${f('rTester', 'Tester', rep.tester)}${f('rDob', 'Date of birth', rep.dob)}${f('rHt', 'Height (cm)', rep.height)}
+    return `<div class="repform">${f('rTitle', 'Report heading', rep.title)}${f('rTester', 'Tester', rep.tester)}<p class="hint" style="grid-column:1/-1;margin:0">Name, sex, date of birth, age, height and body mass come from <b>Test details</b>; change them there.</p>
         <label style="grid-column:1/-1">Protocol, as written in the report<textarea id="rProt" rows="2">${esc(rep.protocol || (inc ? protocolText() : ''))}</textarea></label></div>
       <div class="repcards">
         <div class="repcard"><h4>Client report</h4><p class="hint">${inc ? 'One or two pages in everyday language, with the moderate, heavy and severe intensity domains.' : 'Only for incremental tests.'}</p>
@@ -189,7 +193,7 @@
   }
   function bindReports() {
     const rep = repInfo(), on = (id, k, store) => { const el = $(id); if (el) el.onchange = () => { rep[k] = el.value; if (store) try { localStorage.setItem(store, el.value); } catch (e) { /* private window */ } }; };
-    on('#rTitle', 'title', 'labcpet.reptitle'); on('#rTester', 'tester', 'labcpet.tester'); on('#rDob', 'dob'); on('#rHt', 'height'); on('#rProt', 'protocol'); if ($('#rSrc')) $('#rSrc').onchange = () => { rep.src = $('#rSrc').value; const fg = repFigs(true).client; [['cGas', fg.gas], ['cLac', fg.lac]].forEach(([k, v]) => { const el = $(`[data-rfig=${k}]`); if (el && !el.disabled) el.checked = v; }); };
+    on('#rTitle', 'title', 'labcpet.reptitle'); on('#rTester', 'tester', 'labcpet.tester');  on('#rProt', 'protocol'); if ($('#rSrc')) $('#rSrc').onchange = () => { rep.src = $('#rSrc').value; const fg = repFigs(true).client; [['cGas', fg.gas], ['cLac', fg.lac]].forEach(([k, v]) => { const el = $(`[data-rfig=${k}]`); if (el && !el.disabled) el.checked = v; }); };
     $$('[data-rfig]').forEach(el => (el.onchange = () => { rep.figs = Object.assign({}, rep.figs, { [el.dataset.rfig]: el.checked }); }));
     const go = async (fn, name) => { const msg = $('#rMsg'), un = results().thr.filter(r => r.status !== 'checked'); msg.textContent = 'Generating the report…'; try { if (S.oxy && !S.oxy.done) await S.oxy.promise; const blob = await fn(); download(blob, stem() + name); msg.textContent = 'Report saved. Open it in Word to check and edit the wording.' + (un.length ? ` Note: ${un.map(r => r.threshold).join(', ')} ${un.length > 1 ? 'are' : 'is'} still the tool’s suggestion, not checked.` : ''); } catch (e) { console.error(e); msg.textContent = 'Could not make the report: ' + e.message; } };
     if ($('#rClient')) $('#rClient').onclick = () => go(clientReport, '_client_report.docx');

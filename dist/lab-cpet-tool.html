@@ -198,9 +198,12 @@ details.sub[open]>summary{margin-bottom:6px}
 .js-plotly-plot{max-width:100%}
 .lacside h4{margin:12px 0 4px;font-size:.85rem}
 .lacside .stats{grid-template-columns:1fr}
-.lacms{columns:230px auto;column-gap:24px;font-size:.84rem}
+.lacms{columns:250px auto;column-gap:24px;font-size:.84rem}
 .lacms label.chk>span:not(.hint){white-space:nowrap}
-.lacms label.chk{display:grid;grid-template-columns:auto 1fr auto;gap:8px;padding:2px 6px;border-radius:4px;max-width:250px;break-inside:avoid}
+.lacms label.chk{display:grid;grid-template-columns:auto 1fr auto;gap:8px;padding:2px 6px;border-radius:4px;max-width:270px;break-inside:avoid}
+.lacms label.chk .hint{white-space:nowrap}
+/* Lactate chart: dragging an axis does not zoom (the bar under the chart changes its height); zoom by dragging inside the plot. Plotly sets pointer-events inline, hence !important */
+.lacrow .chart .draglayer :is(.nsdrag,.ewdrag,.nwdrag,.nedrag,.swdrag,.sedrag){pointer-events:none!important}
 .lacms label.chk:nth-child(odd){background:var(--bg)}.lacms label.chk:hover{background:var(--accent-soft)}
 .lacms label.chk .hint{font-variant-numeric:tabular-nums}
 .lacside .tools{padding:6px 0 0}
@@ -1661,7 +1664,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 /* Lactate thresholds: a JavaScript port of the methods in the lactater R package
    (Mattioni Maturana F, MIT licence), which Exphyslab (exphyslab.com) also uses.
    Rows: [{ p: intensity, la: lactate (mmol/L), hr }], the first row being the resting baseline (p = 0) if one was taken.
-   Options: { fit: 'poly3' | 'poly4' | 'bspline', baseline: include the baseline in the fit, restrain: share of the data for Log-log (0.25–1), sport: 'cycling' | 'running' }. */
+   Options: { fit: 'poly3' | 'poly4' | 'bspline', baseline: include the baseline in the fit, restrain: share of the data for Log-log (0.25–1), sport: 'cycling' | 'running' }.
+   Unlike lactater, the baseline-plus methods start from the first stage's lactate when the baseline is not in the fit. */
 (function (root) {
   'use strict';
   const F = Number.isFinite;
@@ -1787,7 +1791,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     if (F(llP)) add('Log-log', 'Log-log', fitLabel, llP, ll.la); else out.problems.push('Log-log could not be estimated.');
     // OBLA and baseline-plus
     [2, 2.5, 3, 3.5, 4].forEach(v => add('OBLA', 'OBLA ' + v.toFixed(1), fitLabel, v > fmax || v < fmin ? NaN : intensityAt(v), v));
-    if (hasBase) [0.5, 1, 1.5].forEach(d => { const v = rows[0].la + d; add('Bsln+', 'Bsln + ' + d.toFixed(1), fitLabel, v > fmax || v < fmin ? NaN : intensityAt(v), Math.round(v * 100) / 100); });
+    // Baseline-plus: from the resting value when it is in the fit, otherwise from the first stage's lactate.
+    const bsl = o.baseline && hasBase ? rows[0].la : rows[hasBase ? 1 : 0].la; out.bsln = { la: bsl, from: o.baseline && hasBase ? 'rest' : 'first stage' };
+    [0.5, 1, 1.5].forEach(d => { const v = bsl + d; add('Bsln+', 'Bsln + ' + d.toFixed(1), fitLabel, v > fmax || v < fmin ? NaN : intensityAt(v), Math.round(v * 100) / 100); });
     // Dmax family (always fitted without the baseline; needs four stages for the 3rd degree polynomial)
     if (dmaxData.length < 4) { out.problems.push('The Dmax methods need lactate from at least four stages.'); return finish(); }
     const dx = dmaxData.map(r => r.p), dy = dmaxData.map(r => r.la), poly = fitPoly(dx, dy, 3), ex = fitExp(dx, dy), maxI = Math.max(...dx);
@@ -2021,13 +2027,14 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
 /* Lab CPET tool — browser app. Depends on Plotly, XLSX, GDParse, GDCore, LabCore. */
 (function () {
   'use strict';
-  const VERSION = '0.33.9', CAVEAT = 'This tool helps with the analysis but should not be relied on alone. Suggested thresholds and fits only assist: always look at the data yourself, place and check every threshold, and confirm results against your usual method.', AUTHOR = 'SangHoon Yoon';
+  const VERSION = '0.34.0', CAVEAT = 'This tool helps with the analysis but should not be relied on alone. Suggested thresholds and fits only assist: always look at the data yourself, place and check every threshold, and confirm results against your usual method.', AUTHOR = 'SangHoon Yoon';
   const P = GDParse, C = GDCore, L = LabCore, F = Number.isFinite;
   // "What's new" on the start page. Change the version and the points with a release worth telling people about;
   // the box shows again for everyone whose browser has not closed this version's note.
-  const WHATS_NEW = { version: '0.33.8', points: [
-    'You can now change the stages visually. Open <b>Stages</b>, click <b>Unlock to edit</b>, then click a stage or rest on the chart to change its length, add a rest or a stage, or delete it. <b>Full screen</b> makes this easier.',
-    'Client report: heart rate at VT1 and VT2 now matches the Summary table. It is the heart rate recorded when each threshold was reached.'
+  const WHATS_NEW = { version: '0.34.0', points: [
+    'Date of birth, age, height and body mass are now all in <b>Test details</b>. Age is worked out from the date of birth (dd/mm/yyyy). The reports take them from there.',
+    'Lactate: with <b>Baseline in the fit</b> set to No, Bsln + 0.5 (and 1.0, 1.5) now start from the first stage\'s lactate, not the resting value.',
+    'The lactate chart keeps to its box when you resize the window, and the report figures have a full frame.'
   ] };
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -2163,8 +2170,11 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
     S.meta = Object.assign({
       name: [m.firstName || lm.firstName, m.lastName || lm.lastName].map(x => String(x || '').trim()).filter(Boolean).join(' ') || (g.blank ? '' : 'Participant'),
       date: m.testDate || '', sex: /^f/i.test(m.sex || lm.sex || '') ? 'F' : /^m/i.test(m.sex || lm.sex || '') ? 'M' : '',
-      mass: F(m.mass) ? m.mass : lm.mass, age: m.age, studyId: m.id ? String(m.id) : ''
+      mass: F(m.mass) ? m.mass : lm.mass, age: m.age, studyId: m.id ? String(m.id) : '', dob: m.dob || '', height: F(m.height) ? m.height : NaN
     }, S.meta);
+    // Analyses saved before 0.34 kept the date of birth and height on the report form only.
+    const rp = S.meta.rep || {}; if (!S.meta.dob && rp.dob) S.meta.dob = P.dmy(rp.dob); if (!F(S.meta.height) && F(parseFloat(rp.height))) S.meta.height = parseFloat(rp.height);
+    syncAge();
     const av = L.availableIntensity(g, S.lode);
     if (!S.set.source || !av.includes(S.set.source)) S.set.source = av[0] || null;
     if (g.kind === 'avg' && S.set.avg.bin < g.avgWidth) S.set.avg.bin = g.avgWidth;
@@ -2282,6 +2292,20 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
   const setTestVT = (T, q, v) => { const k = testKey(T), o = Object.assign({}, S.picks.tests[k]); if (F(v)) o[q] = v; else delete o[q]; if (Object.keys(o).length) S.picks.tests[k] = o; else delete S.picks.tests[k]; };
 
   /* ---------------- Test details ---------------- */
+  // Age from the date of birth (dd/mm/yyyy) on the test date (today if the test date cannot be read): completed years plus the
+  // share of the current year, so the whole number is right on and around birthdays.
+  function dmyDate(s) { const q = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (!q) return null; const d = new Date(Date.UTC(+q[3], +q[2] - 1, +q[1])); return d.getUTCDate() === +q[1] && d.getUTCMonth() === +q[2] - 1 ? d : null; }
+  function ageFrom(dob, date) {
+    const b = dmyDate(dob); if (!b) return NaN; const t = dmyDate(P.dmy(date || '')) || new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
+    let y = t.getUTCFullYear() - b.getUTCFullYear(); const at = n => new Date(Date.UTC(b.getUTCFullYear() + n, b.getUTCMonth(), b.getUTCDate()));
+    if (at(y) > t) y--; if (y < 0 || y > 120) return NaN; return y + (t - at(y)) / (at(y + 1) - at(y));
+  }
+  // With a readable date of birth the age is worked out (and cannot be typed); without one it can be typed, or comes from the file.
+  function syncAge() { const m = S.meta, a = ageFrom(m.dob, m.date); if (!F(a)) return false; const ch = !F(m.age) || Math.abs(m.age - a) > 1e-9; m.age = a; return ch; }
+  function ageField() {
+    const m = S.meta, auto = F(ageFrom(m.dob, m.date)), bad = m.dob && !auto;
+    return `<label class="f"><span>Age (years)${auto ? ' <span class="hint">from date of birth</span>' : bad ? ' <span class="hint" style="color:var(--warn)">date of birth not read: type it as dd/mm/yyyy</span>' : ''}</span><input type="number" step="0.1" id="mAge" ${auto ? 'readonly tabindex="-1" title="Worked out from the date of birth and the test date"' : ''} value="${F(m.age) ? (auto ? Math.floor(m.age) : +m.age.toFixed(1)) : ''}"></label>`;
+  }
   function buildDetails() {
     const set = S.set, pr = S.proto, I = S.I, av = L.availableIntensity(S.gas, S.lode), m = S.meta;
     const srcName = { lode: 'Cycling: Lode power', speed: 'Treadmill: COSMED speed', power: 'Cycling: COSMED power' };
@@ -2292,8 +2316,10 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
         <label class="f"><span>Study ID (optional)</span><input type="text" id="mId" value="${esc(m.studyId || '')}"></label>
         <label class="f"><span>Test date</span><input type="text" id="mDate" value="${esc(m.date)}"></label>
         <label class="f"><span>Sex</span><select id="mSex"><option value="F">Female</option><option value="M">Male</option><option value="">Not set</option></select></label>
+        <label class="f"><span>Date of birth (dd/mm/yyyy)</span><input type="text" id="mDob" placeholder="dd/mm/yyyy" value="${esc(m.dob || '')}"></label>
+        ${ageField()}
+        <label class="f"><span>Height (cm)</span><input type="number" step="0.1" id="mHt" value="${F(m.height) ? m.height : ''}"></label>
         <label class="f"><span>Body mass (kg)</span><input type="number" step="0.1" id="mMass" value="${F(m.mass) ? m.mass : ''}"></label>
-        <label class="f"><span>Age (years)</span><input type="number" step="0.1" id="mAge" value="${F(m.age) ? +m.age.toFixed(1) : ''}"></label>
       </div>
       <div class="form">
         <label class="f"><span>Exercise and intensity data</span><select id="mSrc" ${av.length > 1 ? '' : 'disabled'}>${av.length ? av.map(a => `<option value="${a}">${srcName[a]}</option>`).join('') : '<option>None found</option>'}</select></label>
@@ -2318,10 +2344,13 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
     const on = (id, fn) => { const el = $(id); if (el) el.onchange = e => later(() => fn(e)); };
     on('#mName', e => { m.name = e.target.value; summaries(); });
     on('#mId', e => { m.studyId = e.target.value; summaries(); });
-    on('#mDate', e => { m.date = e.target.value; summaries(); });
+    on('#mDate', e => { m.date = e.target.value; if (syncAge()) { showAge(); recompute(); } else summaries(); });
+    on('#mDob', e => { const v = e.target.value.trim(); m.dob = v ? P.dmy(v) : ''; e.target.value = m.dob; syncAge(); showAge(); recompute(); });
+    on('#mHt', e => { const v = parseFloat(e.target.value); m.height = F(v) && v > 0 ? v : NaN; summaries(); });
     on('#mSex', e => { m.sex = e.target.value; });
     on('#mMass', e => { m.mass = parseFloat(e.target.value); recompute(); });
-    on('#mAge', e => { m.age = parseFloat(e.target.value); recompute(); });
+    const showAge = () => { const el = $('#mAge'); if (el) el.closest('.f').outerHTML = ageField(); const a = $('#mAge'); if (a && !a.readOnly) a.onchange = e => later(() => { m.age = parseFloat(e.target.value); recompute(); }); };
+    showAge();
     const full = () => { rebuild(); S.align = L.alignment(S.gas, S.I); buildDetails(); buildTabs(); recompute(); };
     on('#mSrc', e => { set.source = e.target.value; set.blocks = null; set.stages = null; full(); });
     on('#mRest', e => { set.inc.dropRests = e.target.checked; recompute(); buildDetails(); });
@@ -2797,8 +2826,9 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
   /* ---------------- Plot helpers ---------------- */
   // Every chart follows the size of its box, not only the window: Plotly by itself resizes only when the window does, so a
   // box that narrows for another reason (a scrollbar appearing, a side pane, the page layout changing) left the chart too
-  // wide, spilling over whatever was beside it. A ResizeObserver on each chart catches every change.
-  const sizeRO = new ResizeObserver(es => es.forEach(e => { const gd = e.target; if (!gd._fullLayout || !gd.isConnected || gd._roRaf) return; gd._roRaf = requestAnimationFrame(() => { gd._roRaf = 0; if (gd._fullLayout && gd.isConnected && Math.abs(gd._fullLayout.width - gd.clientWidth) > 1) Plotly.Plots.resize(gd).catch(() => { }); }); }));
+  // wide, spilling over whatever was beside it. A ResizeObserver on each chart catches every change. It sets the width directly:
+  // Plotly.Plots.resize does nothing once a chart has both a width and a height in its layout (as after its height is dragged).
+  const sizeRO = new ResizeObserver(es => es.forEach(e => { const gd = e.target; if (!gd._fullLayout || !gd.isConnected || gd._roRaf) return; gd._roRaf = requestAnimationFrame(() => { gd._roRaf = 0; if (gd._fullLayout && gd.isConnected && gd.clientWidth > 0 && Math.abs(gd._fullLayout.width - gd.clientWidth) > 1) Plotly.relayout(gd, { width: gd.clientWidth }).catch(() => { }); }); }));
   ['newPlot', 'react'].forEach(fn => { const orig = Plotly[fn]; Plotly[fn] = function (gd, ...rest) { const el = typeof gd === 'string' ? document.getElementById(gd) : gd; const p = orig.call(this, gd, ...rest); if (el && !el._sizeRO && el.isConnected && !(el.style.left || '').startsWith('-')) { el._sizeRO = true; sizeRO.observe(el); } return p; }; });
   const CFG = { responsive: true, displaylogo: false, displayModeBar: true, scrollZoom: false, showTips: false, doubleClick: false, modeBarButtons: [['pan2d', 'zoom2d', 'zoomIn2d', 'zoomOut2d', 'resetScale2d']] };
   const FIGCFG = Object.assign({}, CFG, { modeBarButtons: [['resetScale2d']] }); // every figure has a home button that zooms all the way out
@@ -3400,7 +3430,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
         <span>Baseline in the fit:</span>${sel('lBase', [[0, 'No'], [1, 'Yes']], ls.baseline ? 1 : 0)}
         <span>Log-log uses the first</span><input type="number" id="lRes" min="0.25" max="1" step="0.05" value="${ls.restrain}" style="width:4.5em"><span>of the data</span><span id="lacInfo"></span></div>
       <ul class="notes" data-info="lacInfo"><li>Type the blood lactate (mmol/L) taken at the end of each stage, and the resting value as the baseline. Leave a stage empty if no sample was taken. Press Enter or the down arrow to move down a row, the up arrow to move up, and Tab to move across. Shorter stages at the end of a test (for example 1-min stages) get no row, because lactate is taken at the end of the longer stages; use Add a row if you did take one. To paste from Excel, copy the lactate column (or the lactate, heart-rate and RPE columns together), click the first box to fill, and paste: the values fill down the table. Intensity and heart rate are filled in from the test, and you can change them. An unfinished last stage gets a pro-rated intensity, as in Exphyslab.</li>
-        <li>The thresholds use the methods of the open-source lactater R package by Felipe Mattioni Maturana, which Exphyslab also uses: Log-log, OBLA (fixed 2.0–4.0 mmol/L), baseline plus 0.5–1.5 mmol/L, the Dmax family, lactate turn points (LTP1 and LTP2) and LTratio. Dmax methods always use a 3rd degree polynomial or exponential fit without the baseline, as in lactater.</li>
+        <li>The thresholds use the methods of the open-source lactater R package by Felipe Mattioni Maturana, which Exphyslab also uses: Log-log, OBLA (fixed 2.0–4.0 mmol/L), baseline plus 0.5–1.5 mmol/L (the baseline is the resting value when <b>Baseline in the fit</b> is Yes, otherwise the first stage's lactate), the Dmax family, lactate turn points (LTP1 and LTP2) and LTratio. Dmax methods always use a 3rd degree polynomial or exponential fit without the baseline, as in lactater.</li>
         <li>LT1 starts at the ${ls.lt1} method and LT2 at the ${ls.lt2} method, and the chart marks those two at first. Tick other methods beside the chart to mark their values too.</li>
         <li>To change a threshold, drag its line, or open <b>Every method</b> under the chart and click <b>LT1</b> or <b>LT2</b> next to the method you want. LT lines are kept apart from the VT lines; use the copy buttons to move one pair onto the other through the VO₂–${u === 'km/h' ? 'speed' : 'power'} regression.</li>
         <li>Check the values against your usual method (for example Exphyslab) before relying on them.</li></ul>
@@ -3459,12 +3489,12 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
     const bar = $(`[data-lsize="${si}"]`);
     bar.onpointerdown = ev => {
       ev.preventDefault(); bar.setPointerCapture(ev.pointerId); const y0 = ev.clientY, h0 = gd0.getBoundingClientRect().height; let h = h0, raf = 0;
-      const apply = () => { raf = 0; gd0.style.height = h + 'px'; if (gd0.data) Plotly.relayout(gd0, { height: h }); };
+      const apply = () => { raf = 0; gd0.style.height = h + 'px'; if (gd0.data) Plotly.relayout(gd0, { height: h, width: gd0.clientWidth }); };
       bar.onpointermove = e => { h = Math.round(Math.max(220, Math.min(1000, h0 + e.clientY - y0))); if (!raf) raf = requestAnimationFrame(apply); };
       bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = bar.onpointerup = bar.onpointercancel = null; if (raf) cancelAnimationFrame(raf); apply(); lacSet().chartH = h; };
     };
     $$(`.lacT[data-si="${si}"] [data-lrm]`).forEach(b => (b.onclick = () => { sv.extra.splice(+b.dataset.lrm, 1); lacPanel(se, si, dp); summaries(); }));
-    $('#lmsg' + si).textContent = res.n ? res.problems.join(' ') + (res.hasBase ? '' : ' No baseline entered, so the baseline-plus methods are left out.') : 'Type the lactate values to see the curve and thresholds.';
+    $('#lmsg' + si).textContent = res.n ? res.problems.join(' ') + (res.bsln ? ` Baseline-plus methods start from the ${res.bsln.from === 'rest' ? 'resting' : 'first stage\'s'} lactate (${res.bsln.la.toFixed(2)} mmol/L).` : '') : 'Type the lactate values to see the curve and thresholds.';
     // chart
     const gd = document.getElementById('lc' + si); Plotly.purge(gd); gd.innerHTML = '';
     const pts = res.fit ? res.fit.data : [], tr = [], mcol = ['--t1', '--t2', '--t3', '--vt1', '--vt2', '--power'];
@@ -3613,7 +3643,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
   function lactateText() {
     if (!lacUsed()) return ''; const ls = lacSet(), fit = LM.FITS[ls.fit].toLowerCase(), used = [];
     lacSeries().forEach(se => { const res = lacAnalyse(se); if (!res.n) return; ['lt1', 'lt2'].forEach(q => { const s = ltSource(se, res, q); if (s) used.push(`${q.toUpperCase()} ${s.replace(' (default)', '')}`); }); });
-    return ` Blood lactate thresholds were determined with the methods of the lactater R package (Mattioni Maturana; the methods used by Exphyslab), ported to JavaScript in the tool. Lactate was fitted against ${S.I && S.I.unit !== 'W' ? 'speed' : 'power'} with a ${fit}${ls.baseline ? ' including' : ' excluding'} the resting baseline${ls.lt1 === 'Log-log' || ls.lt2 === 'Log-log' ? `, and the Log-log method used the first ${Math.round(ls.restrain * 100)}% of the data` : ''}. Thresholds used: ${[...new Set(used)].join('; ')}.`;
+    return ` Blood lactate thresholds were determined with the methods of the lactater R package (Mattioni Maturana; the methods used by Exphyslab), ported to JavaScript in the tool. Lactate was fitted against ${S.I && S.I.unit !== 'W' ? 'speed' : 'power'} with a ${fit}${ls.baseline ? ' including' : ' excluding'} the resting baseline (baseline-plus methods from the ${ls.baseline ? 'resting' : 'first-stage'} lactate)${ls.lt1 === 'Log-log' || ls.lt2 === 'Log-log' ? `, and the Log-log method used the first ${Math.round(ls.restrain * 100)}% of the data` : ''}. Thresholds used: ${[...new Set(used)].join('; ')}.`;
   }
   function methodsText() { const lo = S.set.leaveOut || []; return methodsCore() + (lo.length ? ` Data from ${lo.length} period${lo.length > 1 ? 's' : ''} (${lo.map(([a, b]) => mmss(a) + '–' + mmss(b)).join(', ')}) judged noisy or erroneous were left out of the analysis.` : '') + lactateText(); }
   function methodsCore() {
@@ -3670,14 +3700,18 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
      Client report: the clinic template, in everyday language, for incremental tests. Research report: results, stages, thresholds, figures and methods. */
   const DX = window.LabDocx;
   // The report settings. Missing ones are filled in on the SAME object, so a form that holds it keeps changing the live settings.
-  const repInfo = () => { const r = S.meta.rep = S.meta.rep || {}, d = { title: (() => { try { return localStorage.getItem('labcpet.reptitle') || 'Exercise test report'; } catch (e) { return 'Exercise test report'; } })(), src: null, dob: '', height: '', protocol: '' }; Object.keys(d).forEach(k => { if (r[k] === undefined) r[k] = d[k]; }); if (r.tester === undefined) { try { r.tester = localStorage.getItem('labcpet.tester') || ''; } catch (e) { r.tester = ''; } } if (!r.dob && S.gas.meta && S.gas.meta.dob) r.dob = S.gas.meta.dob; if (!r.height && S.gas.meta && F(S.gas.meta.height)) r.height = String(S.gas.meta.height); return r; };
+  const repInfo = () => { const r = S.meta.rep = S.meta.rep || {}, d = { title: (() => { try { return localStorage.getItem('labcpet.reptitle') || 'Exercise test report'; } catch (e) { return 'Exercise test report'; } })(), src: null, protocol: '' }; Object.keys(d).forEach(k => { if (r[k] === undefined) r[k] = d[k]; }); if (r.tester === undefined) { try { r.tester = localStorage.getItem('labcpet.tester') || ''; } catch (e) { r.tester = ''; } } return r; };
   // A picture of a Plotly chart, drawn off screen in print colours.
   async function figPNG(traces, layout, w, h) {
     const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-10000px;top:0;width:${w}px;height:${h}px`; document.body.appendChild(div);
     const base = { paper_bgcolor: '#fff', plot_bgcolor: '#fff', font: { family: 'Open Sans, Arial, sans-serif', size: 14, color: '#000' }, margin: { l: 64, r: 16, t: 28, b: 56 }, showlegend: false };
     const axis = (t, extra) => Object.assign({ title: { text: t, font: { size: 15 } }, showline: true, linecolor: '#000', ticks: 'outside', gridcolor: '#e6e6e6', zeroline: false, mirror: false }, extra || {});
     await Plotly.newPlot(div, traces, Object.assign(base, layout(axis), { width: w, height: h }), { staticPlot: true });
-    const url = await Plotly.toImage(div, { format: 'png', width: w, height: h, scale: 2 }); Plotly.purge(div); div.remove();
+    let url = await Plotly.toImage(div, { format: 'png', width: w, height: h, scale: 2 }); Plotly.purge(div); div.remove();
+    // The frame is drawn into the picture: Word's own picture outline sits half outside the picture, so Word cut off its top edge.
+    const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+    g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, cv.width - 3, cv.height - 3); url = cv.toDataURL('image/png');
     const bin = atob(url.split(',')[1]), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out;
   }
   async function lactateFigure(se, res, w = 600, h = 400) {
@@ -3740,7 +3774,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
     B.push(DX.title(rep.title || 'Exercise test report'));
     const cell = (label, value, o = {}) => ({ lines: [label, ...String(value ?? '').split('\n')], color: '7F7F7F', subColor: '000000', sz: 9, sz2: 10, jc: 'left', span: o.span });
     const m = S.meta, gender = m.sex === 'F' ? 'Female' : m.sex === 'M' ? 'Male' : '';
-    B.push(DX.table([{ cells: [cell('Full name', m.name), cell('D.O.B', rep.dob), cell('Gender', gender), cell('Age', F(m.age) ? Math.floor(m.age) : ''), cell('Weight (kg)', F(m.mass) ? (+m.mass).toFixed(1) : ''), cell('Height (cm)', rep.height)] },
+    B.push(DX.table([{ cells: [cell('Full name', m.name), cell('D.O.B', m.dob), cell('Gender', gender), cell('Age', F(m.age) ? Math.floor(m.age) : ''), cell('Weight (kg)', F(m.mass) ? (+m.mass).toFixed(1) : ''), cell('Height (cm)', F(m.height) ? String(+(+m.height).toFixed(1)) : '')] },
       { cells: [cell('Tester', rep.tester), cell('Test date', m.date), cell('Protocol', rep.protocol || protocolText(), { span: 4 })] }], [2650, 1464, 1464, 1464, 1464, 1412], { box: true }));
     void lab;
     B.push(DX.para('', { after: 0 }), DX.heading('Raw data'));
@@ -3783,17 +3817,17 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
     const fg = repFigs(c.hasLac).client;
     if (fg.lac && c.hasLac) {
       B.push(DX.para(`Here is a figure showing how your lactate changed as you ${isRun ? 'ran faster' : 'rode harder'} across the stages. Your first (LT1) and second (LT2) lactate thresholds are shown.`, { jc: 'both', keep: true }));
-      B.push(DX.picture(doc, await lactateFigure(c.se, c.res), 600, 400, 14, { frame: true }));
+      B.push(DX.picture(doc, await lactateFigure(c.se, c.res), 600, 400, 14));
       B.push(DX.para(DX.rich('LT1, lactate threshold 1; LT2, lactate threshold 2', { i: true, sz: 11 })));
     }
     if (fg.gas) {
       B.push(DX.para('Here is a figure showing how your breathing changed relative to the oxygen you used and the carbon dioxide you breathed out. Your first (VT1) and second (VT2) ventilatory thresholds are shown.', { jc: 'both', keep: true }));
-      B.push(DX.picture(doc, await gasFigure(), 600, 380, 14, { frame: true }));
+      B.push(DX.picture(doc, await gasFigure(), 600, 380, 14));
       B.push(DX.para(DX.rich('VT1, ventilatory threshold 1; VT2, ventilatory threshold 2; VE, ventilation; VO₂, oxygen uptake; VCO₂, carbon dioxide output', { i: true, sz: 11 })));
     }
     if (fg.pet && hasPet()) {
       B.push(DX.para('Here is a figure showing the carbon dioxide in the last part of each breath out (end-tidal CO₂). It rises early in the test, levels off, and falls once breathing speeds up past your second threshold. Your first (VT1) and second (VT2) ventilatory thresholds are shown.', { jc: 'both', keep: true }));
-      B.push(DX.picture(doc, await petFigure(600, 380), 600, 380, 14, { frame: true }));
+      B.push(DX.picture(doc, await petFigure(600, 380), 600, 380, 14));
       B.push(DX.para(DX.rich('VT1, ventilatory threshold 1; VT2, ventilatory threshold 2; PETCO₂, end-tidal carbon dioxide pressure', { i: true, sz: 11 })));
     }
     return DX.pack(doc, { title: (rep.title || 'Report') + ' – ' + m.name, creator: rep.tester || 'Lab CPET tool', a4: true });
@@ -3845,7 +3879,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
     const fg = repFigs(!!hasLac), noPet = !inc || !hasPet(), anyLac = lacUsed(), noG = !!S.gas.blank;
     const bx = (k, on, lab, dis, why) => `<label class="chk" ${dis ? `title="${why}"` : ''}><input type="checkbox" data-rfig="${k}" ${on && !dis ? 'checked' : ''} ${dis ? 'disabled' : ''}>${lab}</label>`;
     const figs = (pre, o, lacOff) => `<div class="replab">Figures to include</div><div class="repfigs">${bx(pre + 'Gas', o.gas, 'Breathing chart, with VT1 and VT2', !inc || noG, noG ? 'Needs gas data' : 'For incremental tests')}${bx(pre + 'Lac', o.lac, 'Lactate curve, with LT1 and LT2', lacOff, 'Enter lactate values first')}${bx(pre + 'Pet', o.pet, 'End-tidal CO₂ chart, with VT1 and VT2', noPet, 'Needs PETCO₂ from an incremental test')}</div>`;
-    return `<div class="repform">${f('rTitle', 'Report heading', rep.title)}${f('rTester', 'Tester', rep.tester)}${f('rDob', 'Date of birth', rep.dob)}${f('rHt', 'Height (cm)', rep.height)}
+    return `<div class="repform">${f('rTitle', 'Report heading', rep.title)}${f('rTester', 'Tester', rep.tester)}<p class="hint" style="grid-column:1/-1;margin:0">Name, sex, date of birth, age, height and body mass come from <b>Test details</b>; change them there.</p>
         <label style="grid-column:1/-1">Protocol, as written in the report<textarea id="rProt" rows="2">${esc(rep.protocol || (inc ? protocolText() : ''))}</textarea></label></div>
       <div class="repcards">
         <div class="repcard"><h4>Client report</h4><p class="hint">${inc ? 'One or two pages in everyday language, with the moderate, heavy and severe intensity domains.' : 'Only for incremental tests.'}</p>
@@ -3857,7 +3891,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
   }
   function bindReports() {
     const rep = repInfo(), on = (id, k, store) => { const el = $(id); if (el) el.onchange = () => { rep[k] = el.value; if (store) try { localStorage.setItem(store, el.value); } catch (e) { /* private window */ } }; };
-    on('#rTitle', 'title', 'labcpet.reptitle'); on('#rTester', 'tester', 'labcpet.tester'); on('#rDob', 'dob'); on('#rHt', 'height'); on('#rProt', 'protocol'); if ($('#rSrc')) $('#rSrc').onchange = () => { rep.src = $('#rSrc').value; const fg = repFigs(true).client; [['cGas', fg.gas], ['cLac', fg.lac]].forEach(([k, v]) => { const el = $(`[data-rfig=${k}]`); if (el && !el.disabled) el.checked = v; }); };
+    on('#rTitle', 'title', 'labcpet.reptitle'); on('#rTester', 'tester', 'labcpet.tester');  on('#rProt', 'protocol'); if ($('#rSrc')) $('#rSrc').onchange = () => { rep.src = $('#rSrc').value; const fg = repFigs(true).client; [['cGas', fg.gas], ['cLac', fg.lac]].forEach(([k, v]) => { const el = $(`[data-rfig=${k}]`); if (el && !el.disabled) el.checked = v; }); };
     $$('[data-rfig]').forEach(el => (el.onchange = () => { rep.figs = Object.assign({}, rep.figs, { [el.dataset.rfig]: el.checked }); }));
     const go = async (fn, name) => { const msg = $('#rMsg'), un = results().thr.filter(r => r.status !== 'checked'); msg.textContent = 'Generating the report…'; try { if (S.oxy && !S.oxy.done) await S.oxy.promise; const blob = await fn(); download(blob, stem() + name); msg.textContent = 'Report saved. Open it in Word to check and edit the wording.' + (un.length ? ` Note: ${un.map(r => r.threshold).join(', ')} ${un.length > 1 ? 'are' : 'is'} still the tool’s suggestion, not checked.` : ''); } catch (e) { console.error(e); msg.textContent = 'Could not make the report: ' + e.message; } };
     if ($('#rClient')) $('#rClient').onclick = () => go(clientReport, '_client_report.docx');
@@ -3868,7 +3902,7 @@ this.LabDocxParts = {"fontTable.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" 
   const stem = () => (((S.meta.studyId || S.meta.name || 'test') + '_' + String(S.meta.date || '').replace(/\//g, '-')).replace(/[^\w.-]+/g, '_'));
   function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
   function settingsRows() {
-    const set = S.set, out = [['tool', 'Lab CPET tool'], ['tool_version', VERSION], ['created_by', AUTHOR], ['exported', new Date().toISOString()], ['gas_file_type', S.gas.kind === 'bxb' ? 'breath-by-breath' : S.gas.avgWidth + '-s averages'], ['cosmed_files_joined', S.gas.files ? S.gas.files.map(f => f.name + ' at ' + f.start + ' s').join('; ') : ''], ['intensity_source', S.I ? (S.I.plan ? 'steps entered by the researcher' : S.I.source) : 'none'], ['entered_steps', S.set.plan ? JSON.stringify(S.set.plan) : ''], ['lode_offset_s', set.offset], ['body_mass_kg', S.meta.mass], ['averaging', avgLabel()], ['outlier_flagging', set.outl.local ? set.outl.nsd + ' SD' : 'off'], ['flagged_removed', set.outl.remove]];
+    const set = S.set, out = [['tool', 'Lab CPET tool'], ['tool_version', VERSION], ['created_by', AUTHOR], ['exported', new Date().toISOString()], ['gas_file_type', S.gas.kind === 'bxb' ? 'breath-by-breath' : S.gas.avgWidth + '-s averages'], ['cosmed_files_joined', S.gas.files ? S.gas.files.map(f => f.name + ' at ' + f.start + ' s').join('; ') : ''], ['intensity_source', S.I ? (S.I.plan ? 'steps entered by the researcher' : S.I.source) : 'none'], ['entered_steps', S.set.plan ? JSON.stringify(S.set.plan) : ''], ['lode_offset_s', set.offset], ['body_mass_kg', S.meta.mass], ['height_cm', F(S.meta.height) ? S.meta.height : ''], ['age_years', F(S.meta.age) ? Math.floor(S.meta.age) : ''], ['averaging', avgLabel()], ['outlier_flagging', set.outl.local ? set.outl.nsd + ' SD' : 'off'], ['flagged_removed', set.outl.remove]];
     if (S.proto.type === 'incremental') { out.push(['analysis_window_min', S.D.inc ? (S.D.inc.t0 / 60).toFixed(2) + '-' + (S.D.inc.t1 / 60).toFixed(2) : ''], ['first_stage_seconds_left_out', set.inc.skip || 0], ['vo2peak_window_s', set.inc.peakWin], ['stage_window_s', set.inc.stageWin]); }
     else out.push(['stage_window_s', set.st.regWin], ['vt1_chart_window_s', isWholeStage() ? 'whole stage' : set.st.win], ['step_test_selection_s_from_start', S.proto ? S.proto.tests.map((T, i) => { const r = testSel(T); return L.testName(S.proto, i) + ': ' + (r ? r.join('-') : 'all'); }).join('; ') : 'all'], ['step_test_vt2', set.st.vt2], ['tests_excluded', set.excluded.join(' ')], ['periods_left_out_s', (set.leaveOut || []).map(p => p.join('-')).join(' ')], ['steady_average_min', set.per.avgMin]);
     return out;

@@ -1,4 +1,18 @@
   /* ---------------- Test details ---------------- */
+  // Age from the date of birth (dd/mm/yyyy) on the test date (today if the test date cannot be read): completed years plus the
+  // share of the current year, so the whole number is right on and around birthdays.
+  function dmyDate(s) { const q = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (!q) return null; const d = new Date(Date.UTC(+q[3], +q[2] - 1, +q[1])); return d.getUTCDate() === +q[1] && d.getUTCMonth() === +q[2] - 1 ? d : null; }
+  function ageFrom(dob, date) {
+    const b = dmyDate(dob); if (!b) return NaN; const t = dmyDate(P.dmy(date || '')) || new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
+    let y = t.getUTCFullYear() - b.getUTCFullYear(); const at = n => new Date(Date.UTC(b.getUTCFullYear() + n, b.getUTCMonth(), b.getUTCDate()));
+    if (at(y) > t) y--; if (y < 0 || y > 120) return NaN; return y + (t - at(y)) / (at(y + 1) - at(y));
+  }
+  // With a readable date of birth the age is worked out (and cannot be typed); without one it can be typed, or comes from the file.
+  function syncAge() { const m = S.meta, a = ageFrom(m.dob, m.date); if (!F(a)) return false; const ch = !F(m.age) || Math.abs(m.age - a) > 1e-9; m.age = a; return ch; }
+  function ageField() {
+    const m = S.meta, auto = F(ageFrom(m.dob, m.date)), bad = m.dob && !auto;
+    return `<label class="f"><span>Age (years)${auto ? ' <span class="hint">from date of birth</span>' : bad ? ' <span class="hint" style="color:var(--warn)">date of birth not read: type it as dd/mm/yyyy</span>' : ''}</span><input type="number" step="0.1" id="mAge" ${auto ? 'readonly tabindex="-1" title="Worked out from the date of birth and the test date"' : ''} value="${F(m.age) ? (auto ? Math.floor(m.age) : +m.age.toFixed(1)) : ''}"></label>`;
+  }
   function buildDetails() {
     const set = S.set, pr = S.proto, I = S.I, av = L.availableIntensity(S.gas, S.lode), m = S.meta;
     const srcName = { lode: 'Cycling: Lode power', speed: 'Treadmill: COSMED speed', power: 'Cycling: COSMED power' };
@@ -9,8 +23,10 @@
         <label class="f"><span>Study ID (optional)</span><input type="text" id="mId" value="${esc(m.studyId || '')}"></label>
         <label class="f"><span>Test date</span><input type="text" id="mDate" value="${esc(m.date)}"></label>
         <label class="f"><span>Sex</span><select id="mSex"><option value="F">Female</option><option value="M">Male</option><option value="">Not set</option></select></label>
+        <label class="f"><span>Date of birth (dd/mm/yyyy)</span><input type="text" id="mDob" placeholder="dd/mm/yyyy" value="${esc(m.dob || '')}"></label>
+        ${ageField()}
+        <label class="f"><span>Height (cm)</span><input type="number" step="0.1" id="mHt" value="${F(m.height) ? m.height : ''}"></label>
         <label class="f"><span>Body mass (kg)</span><input type="number" step="0.1" id="mMass" value="${F(m.mass) ? m.mass : ''}"></label>
-        <label class="f"><span>Age (years)</span><input type="number" step="0.1" id="mAge" value="${F(m.age) ? +m.age.toFixed(1) : ''}"></label>
       </div>
       <div class="form">
         <label class="f"><span>Exercise and intensity data</span><select id="mSrc" ${av.length > 1 ? '' : 'disabled'}>${av.length ? av.map(a => `<option value="${a}">${srcName[a]}</option>`).join('') : '<option>None found</option>'}</select></label>
@@ -35,10 +51,13 @@
     const on = (id, fn) => { const el = $(id); if (el) el.onchange = e => later(() => fn(e)); };
     on('#mName', e => { m.name = e.target.value; summaries(); });
     on('#mId', e => { m.studyId = e.target.value; summaries(); });
-    on('#mDate', e => { m.date = e.target.value; summaries(); });
+    on('#mDate', e => { m.date = e.target.value; if (syncAge()) { showAge(); recompute(); } else summaries(); });
+    on('#mDob', e => { const v = e.target.value.trim(); m.dob = v ? P.dmy(v) : ''; e.target.value = m.dob; syncAge(); showAge(); recompute(); });
+    on('#mHt', e => { const v = parseFloat(e.target.value); m.height = F(v) && v > 0 ? v : NaN; summaries(); });
     on('#mSex', e => { m.sex = e.target.value; });
     on('#mMass', e => { m.mass = parseFloat(e.target.value); recompute(); });
-    on('#mAge', e => { m.age = parseFloat(e.target.value); recompute(); });
+    const showAge = () => { const el = $('#mAge'); if (el) el.closest('.f').outerHTML = ageField(); const a = $('#mAge'); if (a && !a.readOnly) a.onchange = e => later(() => { m.age = parseFloat(e.target.value); recompute(); }); };
+    showAge();
     const full = () => { rebuild(); S.align = L.alignment(S.gas, S.I); buildDetails(); buildTabs(); recompute(); };
     on('#mSrc', e => { set.source = e.target.value; set.blocks = null; set.stages = null; full(); });
     on('#mRest', e => { set.inc.dropRests = e.target.checked; recompute(); buildDetails(); });

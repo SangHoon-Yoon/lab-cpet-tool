@@ -64,7 +64,7 @@
         <span>Baseline in the fit:</span>${sel('lBase', [[0, 'No'], [1, 'Yes']], ls.baseline ? 1 : 0)}
         <span>Log-log uses the first</span><input type="number" id="lRes" min="0.25" max="1" step="0.05" value="${ls.restrain}" style="width:4.5em"><span>of the data</span><span id="lacInfo"></span></div>
       <ul class="notes" data-info="lacInfo"><li>Type the blood lactate (mmol/L) taken at the end of each stage, and the resting value as the baseline. Leave a stage empty if no sample was taken. Press Enter or the down arrow to move down a row, the up arrow to move up, and Tab to move across. Shorter stages at the end of a test (for example 1-min stages) get no row, because lactate is taken at the end of the longer stages; use Add a row if you did take one. To paste from Excel, copy the lactate column (or the lactate, heart-rate and RPE columns together), click the first box to fill, and paste: the values fill down the table. Intensity and heart rate are filled in from the test, and you can change them. An unfinished last stage gets a pro-rated intensity, as in Exphyslab.</li>
-        <li>The thresholds use the methods of the open-source lactater R package by Felipe Mattioni Maturana, which Exphyslab also uses: Log-log, OBLA (fixed 2.0–4.0 mmol/L), baseline plus 0.5–1.5 mmol/L, the Dmax family, lactate turn points (LTP1 and LTP2) and LTratio. Dmax methods always use a 3rd degree polynomial or exponential fit without the baseline, as in lactater.</li>
+        <li>The thresholds use the methods of the open-source lactater R package by Felipe Mattioni Maturana, which Exphyslab also uses: Log-log, OBLA (fixed 2.0–4.0 mmol/L), baseline plus 0.5–1.5 mmol/L (the baseline is the resting value when <b>Baseline in the fit</b> is Yes, otherwise the first stage's lactate), the Dmax family, lactate turn points (LTP1 and LTP2) and LTratio. Dmax methods always use a 3rd degree polynomial or exponential fit without the baseline, as in lactater.</li>
         <li>LT1 starts at the ${ls.lt1} method and LT2 at the ${ls.lt2} method, and the chart marks those two at first. Tick other methods beside the chart to mark their values too.</li>
         <li>To change a threshold, drag its line, or open <b>Every method</b> under the chart and click <b>LT1</b> or <b>LT2</b> next to the method you want. LT lines are kept apart from the VT lines; use the copy buttons to move one pair onto the other through the VO₂–${u === 'km/h' ? 'speed' : 'power'} regression.</li>
         <li>Check the values against your usual method (for example Exphyslab) before relying on them.</li></ul>
@@ -123,12 +123,12 @@
     const bar = $(`[data-lsize="${si}"]`);
     bar.onpointerdown = ev => {
       ev.preventDefault(); bar.setPointerCapture(ev.pointerId); const y0 = ev.clientY, h0 = gd0.getBoundingClientRect().height; let h = h0, raf = 0;
-      const apply = () => { raf = 0; gd0.style.height = h + 'px'; if (gd0.data) Plotly.relayout(gd0, { height: h }); };
+      const apply = () => { raf = 0; gd0.style.height = h + 'px'; if (gd0.data) Plotly.relayout(gd0, { height: h, width: gd0.clientWidth }); };
       bar.onpointermove = e => { h = Math.round(Math.max(220, Math.min(1000, h0 + e.clientY - y0))); if (!raf) raf = requestAnimationFrame(apply); };
       bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = bar.onpointerup = bar.onpointercancel = null; if (raf) cancelAnimationFrame(raf); apply(); lacSet().chartH = h; };
     };
     $$(`.lacT[data-si="${si}"] [data-lrm]`).forEach(b => (b.onclick = () => { sv.extra.splice(+b.dataset.lrm, 1); lacPanel(se, si, dp); summaries(); }));
-    $('#lmsg' + si).textContent = res.n ? res.problems.join(' ') + (res.hasBase ? '' : ' No baseline entered, so the baseline-plus methods are left out.') : 'Type the lactate values to see the curve and thresholds.';
+    $('#lmsg' + si).textContent = res.n ? res.problems.join(' ') + (res.bsln ? ` Baseline-plus methods start from the ${res.bsln.from === 'rest' ? 'resting' : 'first stage\'s'} lactate (${res.bsln.la.toFixed(2)} mmol/L).` : '') : 'Type the lactate values to see the curve and thresholds.';
     // chart
     const gd = document.getElementById('lc' + si); Plotly.purge(gd); gd.innerHTML = '';
     const pts = res.fit ? res.fit.data : [], tr = [], mcol = ['--t1', '--t2', '--t3', '--vt1', '--vt2', '--power'];

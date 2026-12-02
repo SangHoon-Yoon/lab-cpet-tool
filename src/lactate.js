@@ -1,7 +1,8 @@
 /* Lactate thresholds: a JavaScript port of the methods in the lactater R package
    (Mattioni Maturana F, MIT licence), which Exphyslab (exphyslab.com) also uses.
    Rows: [{ p: intensity, la: lactate (mmol/L), hr }], the first row being the resting baseline (p = 0) if one was taken.
-   Options: { fit: 'poly3' | 'poly4' | 'bspline', baseline: include the baseline in the fit, restrain: share of the data for Log-log (0.25–1), sport: 'cycling' | 'running' }. */
+   Options: { fit: 'poly3' | 'poly4' | 'bspline', baseline: include the baseline in the fit, restrain: share of the data for Log-log (0.25–1), sport: 'cycling' | 'running' }.
+   Unlike lactater, the baseline-plus methods start from the first stage's lactate when the baseline is not in the fit. */
 (function (root) {
   'use strict';
   const F = Number.isFinite;
@@ -127,7 +128,9 @@
     if (F(llP)) add('Log-log', 'Log-log', fitLabel, llP, ll.la); else out.problems.push('Log-log could not be estimated.');
     // OBLA and baseline-plus
     [2, 2.5, 3, 3.5, 4].forEach(v => add('OBLA', 'OBLA ' + v.toFixed(1), fitLabel, v > fmax || v < fmin ? NaN : intensityAt(v), v));
-    if (hasBase) [0.5, 1, 1.5].forEach(d => { const v = rows[0].la + d; add('Bsln+', 'Bsln + ' + d.toFixed(1), fitLabel, v > fmax || v < fmin ? NaN : intensityAt(v), Math.round(v * 100) / 100); });
+    // Baseline-plus: from the resting value when it is in the fit, otherwise from the first stage's lactate.
+    const bsl = o.baseline && hasBase ? rows[0].la : rows[hasBase ? 1 : 0].la; out.bsln = { la: bsl, from: o.baseline && hasBase ? 'rest' : 'first stage' };
+    [0.5, 1, 1.5].forEach(d => { const v = bsl + d; add('Bsln+', 'Bsln + ' + d.toFixed(1), fitLabel, v > fmax || v < fmin ? NaN : intensityAt(v), Math.round(v * 100) / 100); });
     // Dmax family (always fitted without the baseline; needs four stages for the 3rd degree polynomial)
     if (dmaxData.length < 4) { out.problems.push('The Dmax methods need lactate from at least four stages.'); return finish(); }
     const dx = dmaxData.map(r => r.p), dy = dmaxData.map(r => r.la), poly = fitPoly(dx, dy, 3), ex = fitExp(dx, dy), maxI = Math.max(...dx);

@@ -35,9 +35,9 @@ const ok=(c,m)=>console.log((c?' pass ':' FAIL ')+m);
  const P=[50,75,100,125,150,175,191.67],LA=[0.98,1.23,1.88,2.80,4.21,6.66,8.64],HR=[114,134,154,170,182,193,198];
  await typ('la:b',0.93);for(let i=0;i<P.length;i++){await pg.click('[data-ladd="0"]');await pg.waitForTimeout(150);await typ('p:x'+i,P[i]);await typ('la:x'+i,LA[i]);await typ('hr:x'+i,HR[i]);}
  const res=await pg.evaluate(()=>{const se=LabApp._lac.series()[0];return LabApp._lac.analyse(se).methods.map(m=>[m.name,m.p,m.hr])});
- const ex={'Log-log':83.7,'OBLA 2.0':104.6,'OBLA 2.5':117.9,'OBLA 3.0':128.8,'OBLA 3.5':137,'OBLA 4.0':145.2,'Bsln + 0.5':81.6,'Bsln + 1.0':102.7,'Bsln + 1.5':116,'Dmax':131.1,'ModDmax':139.9,'Exp-Dmax':135,'Log-Poly-ModDmax':143.1};
+ const ex={'Log-log':83.7,'OBLA 2.0':104.6,'OBLA 2.5':117.9,'OBLA 3.0':128.8,'OBLA 3.5':137,'OBLA 4.0':145.2,'Bsln + 0.5':83.9,'Bsln + 1.0':104,'Bsln + 1.5':117.3,'Dmax':131.1,'ModDmax':139.9,'Exp-Dmax':135,'Log-Poly-ModDmax':143.1};
  const diffs=res.filter(r=>ex[r[0]]!==undefined).map(r=>[r[0],r[1],ex[r[0]],+(r[1]-ex[r[0]]).toFixed(2)]);console.log('  vs Exphyslab',JSON.stringify(diffs.filter(x=>x[3]!==0)));
- ok(diffs.every(x=>Math.abs(x[3])<=0.11),'all 13 methods within 0.1 W of Exphyslab');
+ ok(diffs.every(x=>Math.abs(x[3])<=0.11),'all 13 methods within 0.1 W of Exphyslab (Bsln from the first stage)');
  await pg.close();
  // Step tests: one lactate curve per test
  pg=await open(fs.readdirSync(d).filter(x=>/MORNING/.test(x)).map(x=>d+x));await pg.click('[data-tab=lactate]');await pg.waitForTimeout(600);

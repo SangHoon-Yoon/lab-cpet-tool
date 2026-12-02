@@ -10,8 +10,11 @@ The main changes to the Lab CPET tool, newest first. The version you are using i
   out of the threshold charts.
 - Client report: heart rate at VT1 and VT2 is now the recorded heart rate when each threshold was reached, the same as
   the Summary table (it was read off a straight line through the stages). Lactate thresholds still use the line.
-- Date of birth is read from the COSMED file (dd/mm/yyyy) and filled in on the report form and the client report.
-- LT1 starts at Bsln + 0.5 (Log-log when there is no resting lactate).
+- Test details hold the date of birth (dd/mm/yyyy), age, height and body mass, filled in from the COSMED file. Age is
+  worked out from the date of birth. The reports take them from there.
+- Report figures have a full frame (Word cut off the top edge).
+- LT1 starts at Bsln + 0.5. With the baseline left out of the fit (or no resting lactate), the Bsln methods start from
+  the first stage's lactate, not the resting value.
 - Pinch to zoom on the charts; scrolling scrolls the page.
 - What's new on the start page.
 - The methods paragraph is only on the Summary tab, no longer in the Excel export or the research report.

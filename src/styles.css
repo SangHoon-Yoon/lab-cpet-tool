@@ -191,9 +191,12 @@ details.sub[open]>summary{margin-bottom:6px}
 .js-plotly-plot{max-width:100%}
 .lacside h4{margin:12px 0 4px;font-size:.85rem}
 .lacside .stats{grid-template-columns:1fr}
-.lacms{columns:230px auto;column-gap:24px;font-size:.84rem}
+.lacms{columns:250px auto;column-gap:24px;font-size:.84rem}
 .lacms label.chk>span:not(.hint){white-space:nowrap}
-.lacms label.chk{display:grid;grid-template-columns:auto 1fr auto;gap:8px;padding:2px 6px;border-radius:4px;max-width:250px;break-inside:avoid}
+.lacms label.chk{display:grid;grid-template-columns:auto 1fr auto;gap:8px;padding:2px 6px;border-radius:4px;max-width:270px;break-inside:avoid}
+.lacms label.chk .hint{white-space:nowrap}
+/* Lactate chart: dragging an axis does not zoom (the bar under the chart changes its height); zoom by dragging inside the plot. Plotly sets pointer-events inline, hence !important */
+.lacrow .chart .draglayer :is(.nsdrag,.ewdrag,.nwdrag,.nedrag,.swdrag,.sedrag){pointer-events:none!important}
 .lacms label.chk:nth-child(odd){background:var(--bg)}.lacms label.chk:hover{background:var(--accent-soft)}
 .lacms label.chk .hint{font-variant-numeric:tabular-nums}
 .lacside .tools{padding:6px 0 0}
